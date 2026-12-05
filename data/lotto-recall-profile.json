@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T07:46:50.990Z",
-  "basisLatestDraw": 1252,
-  "basisLatestDate": "2026-11-28",
-  "sourceDrawCount": 1252,
-  "evaluatedDraws": 1252,
+  "generatedAt": "2026-12-05T19:29:40.322Z",
+  "basisLatestDraw": 1253,
+  "basisLatestDate": "2026-12-05",
+  "sourceDrawCount": 1253,
+  "evaluatedDraws": 1253,
   "minPrior": 0,
   "goal": "Maximize walk-forward winning-combination recall first, then minimize the candidate count without using future draw data.",
   "coreCandidatePolicy": {
@@ -21,18 +21,18 @@
   "walkForwardPolicy": {
     "noFutureLeakage": true,
     "usedForRecommendations": true,
-    "evaluatedDraws": 1252,
+    "evaluatedDraws": 1253,
     "recommendedWindow": "50",
     "practicalRecommendation": {
       "frontierLimit": 25,
       "candidateCount": 177100,
       "exactDraws": 28,
-      "exactRate": 2.24,
+      "exactRate": 2.23,
       "randomExpectedRate": 2.174,
-      "lift": 1.029
+      "lift": 1.028
     },
     "holdoutValidation": {
-      "trainingDraws": 876,
+      "trainingDraws": 877,
       "validationDraws": 376,
       "frontierLimitChosenOnTrainingOnly": 25,
       "candidateCount": 177100,
@@ -44,7 +44,7 @@
     "strictHistoricalCoverage": {
       "frontierLimit": 45,
       "candidateCount": 8145060,
-      "exactDraws": 1252,
+      "exactDraws": 1253,
       "exactRate": 100,
       "randomExpectedRate": 100,
       "lift": 1,
@@ -56,25 +56,25 @@
         "frontierLimit": 41,
         "candidateCount": 4496388,
         "exactDraws": 719,
-        "exactRate": 57.43,
+        "exactRate": 57.38,
         "randomExpectedRate": 55.204,
-        "lift": 1.04
+        "lift": 1.039
       },
       {
         "targetRate": 70,
         "frontierLimit": 43,
         "candidateCount": 6096454,
-        "exactDraws": 944,
-        "exactRate": 75.4,
+        "exactDraws": 945,
+        "exactRate": 75.42,
         "randomExpectedRate": 74.848,
-        "lift": 1.007
+        "lift": 1.008
       },
       {
         "targetRate": 80,
         "frontierLimit": 44,
         "candidateCount": 7059052,
-        "exactDraws": 1100,
-        "exactRate": 87.86,
+        "exactDraws": 1101,
+        "exactRate": 87.87,
         "randomExpectedRate": 86.667,
         "lift": 1.014
       },
@@ -82,7 +82,7 @@
         "targetRate": 90,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1252,
+        "exactDraws": 1253,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -91,7 +91,7 @@
         "targetRate": 95,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1252,
+        "exactDraws": 1253,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -100,7 +100,7 @@
         "targetRate": 99,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1252,
+        "exactDraws": 1253,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -109,7 +109,7 @@
         "targetRate": 100,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1252,
+        "exactDraws": 1253,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -122,7 +122,7 @@
         "exactDraws": 2,
         "exactRate": 0.16,
         "randomExpectedRate": 0.228,
-        "lift": 0.701
+        "lift": 0.7
       },
       {
         "frontierLimit": 19,
@@ -146,7 +146,7 @@
         "exactDraws": 10,
         "exactRate": 0.8,
         "randomExpectedRate": 0.666,
-        "lift": 1.199
+        "lift": 1.198
       },
       {
         "frontierLimit": 22,
@@ -154,7 +154,7 @@
         "exactDraws": 12,
         "exactRate": 0.96,
         "randomExpectedRate": 0.916,
-        "lift": 1.046
+        "lift": 1.045
       },
       {
         "frontierLimit": 23,
@@ -162,7 +162,7 @@
         "exactDraws": 18,
         "exactRate": 1.44,
         "randomExpectedRate": 1.239,
-        "lift": 1.16
+        "lift": 1.159
       },
       {
         "frontierLimit": 24,
@@ -170,15 +170,15 @@
         "exactDraws": 21,
         "exactRate": 1.68,
         "randomExpectedRate": 1.652,
-        "lift": 1.015
+        "lift": 1.014
       },
       {
         "frontierLimit": 25,
         "candidateCount": 177100,
         "exactDraws": 28,
-        "exactRate": 2.24,
+        "exactRate": 2.23,
         "randomExpectedRate": 2.174,
-        "lift": 1.029
+        "lift": 1.028
       }
     ],
     "expertPerformance": [
@@ -186,23 +186,23 @@
         "expert": "transition",
         "averageWinningRank": 23.097,
         "exactAt29": 84,
-        "exactAt29Rate": 6.71
+        "exactAt29Rate": 6.7
+      },
+      {
+        "expert": "overdue",
+        "averageWinningRank": 23.122,
+        "exactAt29": 77,
+        "exactAt29Rate": 6.15
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 23.118,
+        "averageWinningRank": 23.123,
         "exactAt29": 77,
         "exactAt29Rate": 6.15
       },
       {
         "expert": "recent20",
-        "averageWinningRank": 22.954,
-        "exactAt29": 76,
-        "exactAt29Rate": 6.07
-      },
-      {
-        "expert": "overdue",
-        "averageWinningRank": 23.13,
+        "averageWinningRank": 22.957,
         "exactAt29": 76,
         "exactAt29Rate": 6.07
       },
@@ -214,25 +214,25 @@
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.19,
+        "averageWinningRank": 23.191,
         "exactAt29": 72,
         "exactAt29Rate": 5.75
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 23.036,
+        "averageWinningRank": 23.041,
         "exactAt29": 69,
         "exactAt29Rate": 5.51
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 22.923,
+        "averageWinningRank": 22.927,
         "exactAt29": 66,
         "exactAt29Rate": 5.27
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 22.928,
+        "averageWinningRank": 22.932,
         "exactAt29": 55,
         "exactAt29Rate": 4.39
       }
@@ -240,175 +240,189 @@
     "trainingExpertPerformance": [
       {
         "expert": "transition",
-        "averageWinningRank": 22.976,
+        "averageWinningRank": 22.978,
         "exactAt29": 64,
-        "exactAt29Rate": 7.31
+        "exactAt29Rate": 7.3
       },
       {
         "expert": "recent20",
         "averageWinningRank": 22.729,
         "exactAt29": 59,
-        "exactAt29Rate": 6.74
+        "exactAt29Rate": 6.73
       },
       {
         "expert": "recent200",
-        "averageWinningRank": 22.868,
+        "averageWinningRank": 22.872,
         "exactAt29": 56,
         "exactAt29Rate": 6.39
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 22.825,
+        "averageWinningRank": 22.826,
         "exactAt29": 55,
-        "exactAt29Rate": 6.28
+        "exactAt29Rate": 6.27
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 22.651,
+        "averageWinningRank": 22.65,
         "exactAt29": 50,
-        "exactAt29Rate": 5.71
+        "exactAt29Rate": 5.7
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 23.228,
+        "averageWinningRank": 23.229,
         "exactAt29": 50,
-        "exactAt29Rate": 5.71
+        "exactAt29Rate": 5.7
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.153,
+        "averageWinningRank": 23.151,
         "exactAt29": 49,
         "exactAt29Rate": 5.59
       },
       {
         "expert": "overdue",
-        "averageWinningRank": 23.328,
+        "averageWinningRank": 23.33,
         "exactAt29": 49,
         "exactAt29Rate": 5.59
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 22.686,
+        "averageWinningRank": 22.684,
         "exactAt29": 35,
-        "exactAt29Rate": 4
+        "exactAt29Rate": 3.99
       }
     ],
     "validationExpertPerformance": [
       {
         "expert": "overdue",
-        "averageWinningRank": 22.668,
-        "exactAt29": 27,
-        "exactAt29Rate": 7.18
+        "averageWinningRank": 22.635,
+        "exactAt29": 28,
+        "exactAt29Rate": 7.45
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 22.863,
+        "averageWinningRank": 22.877,
         "exactAt29": 27,
         "exactAt29Rate": 7.18
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.276,
+        "averageWinningRank": 23.284,
         "exactAt29": 23,
         "exactAt29Rate": 6.12
       },
       {
         "expert": "transition",
-        "averageWinningRank": 23.381,
+        "averageWinningRank": 23.372,
         "exactAt29": 20,
         "exactAt29Rate": 5.32
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 23.49,
+        "averageWinningRank": 23.51,
         "exactAt29": 20,
         "exactAt29Rate": 5.32
       },
       {
         "expert": "recent200",
-        "averageWinningRank": 23.248,
+        "averageWinningRank": 23.238,
         "exactAt29": 18,
         "exactAt29Rate": 4.79
       },
       {
         "expert": "recent20",
-        "averageWinningRank": 23.477,
+        "averageWinningRank": 23.488,
         "exactAt29": 17,
         "exactAt29Rate": 4.52
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 23.555,
+        "averageWinningRank": 23.571,
         "exactAt29": 16,
         "exactAt29Rate": 4.26
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 23.529,
+        "averageWinningRank": 23.542,
         "exactAt29": 14,
         "exactAt29Rate": 3.72
       }
     ],
     "selectedExpertForNextDraw": "reentry",
     "finalExpertWeights": {
-      "balanced": 0.75071,
-      "recent20": 1.58973,
-      "recent50": 2.02094,
-      "recent200": 1.22948,
-      "longTerm": 0.1858,
-      "decayed": 2.11364,
-      "reentry": 0.35709,
-      "transition": 0.43089,
-      "overdue": 0.32174
+      "balanced": 0.73738,
+      "recent20": 1.58822,
+      "recent50": 1.9947,
+      "recent200": 1.25846,
+      "longTerm": 0.18811,
+      "decayed": 2.08873,
+      "reentry": 0.34736,
+      "transition": 0.44373,
+      "overdue": 0.35331
     },
     "nextDrawNumberOrder": [
-      21,
-      8,
-      22,
       38,
-      24,
       36,
-      34,
       42,
-      16,
+      34,
       11,
-      13,
-      27,
-      4,
+      21,
       35,
+      27,
+      8,
       2,
       25,
       1,
+      22,
+      24,
       18,
-      26,
-      32,
       45,
       40,
       14,
       5,
-      43,
+      13,
+      4,
       33,
       19,
-      31,
+      12,
       29,
       44,
-      10,
-      7,
-      28,
+      26,
+      16,
       20,
+      28,
+      6,
+      43,
+      31,
       23,
-      12,
+      7,
+      10,
       41,
+      9,
+      32,
       37,
       15,
-      9,
-      39,
       3,
-      6,
+      39,
       17,
       30
     ],
     "recentRecords": [
+      {
+        "draw": 1253,
+        "date": "2026-12-05",
+        "selectedExpert": "reentry",
+        "requiredFrontierLimit": 43,
+        "winningRanks": [
+          9,
+          20,
+          34,
+          36,
+          37,
+          43
+        ]
+      },
       {
         "draw": 1252,
         "date": "2026-11-28",
@@ -674,20 +688,6 @@
           26,
           41
         ]
-      },
-      {
-        "draw": 1233,
-        "date": "2026-07-18",
-        "selectedExpert": "reentry",
-        "requiredFrontierLimit": 43,
-        "winningRanks": [
-          11,
-          16,
-          26,
-          40,
-          41,
-          43
-        ]
       }
     ]
   },
@@ -708,7 +708,7 @@
         "90": 66,
         "100": 81,
         "110": 122,
-        "120": 144,
+        "120": 145,
         "130": 170,
         "140": 150,
         "150": 121,
@@ -721,7 +721,7 @@
         "220": 3,
         "230": 1
       },
-      "total": 1252,
+      "total": 1253,
       "max": 170,
       "preferred": [
         {
@@ -736,8 +736,8 @@
         },
         {
           "value": "120",
-          "count": 144,
-          "rate": 11.5
+          "count": 145,
+          "rate": 11.6
         },
         {
           "value": "160",
@@ -759,14 +759,14 @@
     "odd": {
       "counts": {
         "0": 17,
-        "1": 84,
+        "1": 85,
         "2": 285,
         "3": 416,
         "4": 332,
         "5": 99,
         "6": 19
       },
-      "total": 1252,
+      "total": 1253,
       "max": 416,
       "preferred": [
         {
@@ -782,7 +782,7 @@
         {
           "value": "2",
           "count": 285,
-          "rate": 22.8
+          "rate": 22.7
         },
         {
           "value": "5",
@@ -791,8 +791,8 @@
         },
         {
           "value": "1",
-          "count": 84,
-          "rate": 6.7
+          "count": 85,
+          "rate": 6.8
         },
         {
           "value": "6",
@@ -807,27 +807,27 @@
         "1": 113,
         "2": 315,
         "3": 414,
-        "4": 283,
+        "4": 284,
         "5": 94,
         "6": 16
       },
-      "total": 1252,
+      "total": 1253,
       "max": 414,
       "preferred": [
         {
           "value": "3",
           "count": 414,
-          "rate": 33.1
+          "rate": 33
         },
         {
           "value": "2",
           "count": 315,
-          "rate": 25.2
+          "rate": 25.1
         },
         {
           "value": "4",
-          "count": 283,
-          "rate": 22.6
+          "count": 284,
+          "rate": 22.7
         },
         {
           "value": "1",
@@ -850,16 +850,16 @@
       "counts": {
         "2": 45,
         "3": 403,
-        "4": 660,
+        "4": 661,
         "5": 144
       },
-      "total": 1252,
-      "max": 660,
+      "total": 1253,
+      "max": 661,
       "preferred": [
         {
           "value": "4",
-          "count": 660,
-          "rate": 52.7
+          "count": 661,
+          "rate": 52.8
         },
         {
           "value": "3",
@@ -881,11 +881,11 @@
     "tailDiversity": {
       "counts": {
         "3": 49,
-        "4": 330,
+        "4": 331,
         "5": 600,
         "6": 273
       },
-      "total": 1252,
+      "total": 1253,
       "max": 600,
       "preferred": [
         {
@@ -895,7 +895,7 @@
         },
         {
           "value": "4",
-          "count": 330,
+          "count": 331,
           "rate": 26.4
         },
         {
@@ -918,21 +918,21 @@
         "20": 102,
         "25": 217,
         "30": 320,
-        "35": 332,
+        "35": 333,
         "40": 223
       },
-      "total": 1252,
-      "max": 332,
+      "total": 1253,
+      "max": 333,
       "preferred": [
         {
           "value": "35",
-          "count": 332,
-          "rate": 26.5
+          "count": 333,
+          "rate": 26.6
         },
         {
           "value": "30",
           "count": 320,
-          "rate": 25.6
+          "rate": 25.5
         },
         {
           "value": "40",
@@ -958,23 +958,23 @@
     },
     "consecutive": {
       "counts": {
-        "0": 603,
+        "0": 604,
         "1": 493,
         "2": 134,
         "3": 22
       },
-      "total": 1252,
-      "max": 603,
+      "total": 1253,
+      "max": 604,
       "preferred": [
         {
           "value": "0",
-          "count": 603,
+          "count": 604,
           "rate": 48.2
         },
         {
           "value": "1",
           "count": 493,
-          "rate": 39.4
+          "rate": 39.3
         },
         {
           "value": "2",
@@ -990,13 +990,13 @@
     },
     "repeatPrevious": {
       "counts": {
-        "0": 483,
+        "0": 484,
         "1": 532,
         "2": 211,
         "3": 24,
         "4": 2
       },
-      "total": 1252,
+      "total": 1253,
       "max": 532,
       "preferred": [
         {
@@ -1006,13 +1006,13 @@
         },
         {
           "value": "0",
-          "count": 483,
+          "count": 484,
           "rate": 38.6
         },
         {
           "value": "2",
           "count": 211,
-          "rate": 16.9
+          "rate": 16.8
         },
         {
           "value": "3",
@@ -1031,7 +1031,12 @@
     {
       "window": "transition",
       "count": 84,
-      "rate": 6.71
+      "rate": 6.7
+    },
+    {
+      "window": "overdue",
+      "count": 77,
+      "rate": 6.15
     },
     {
       "window": "reentry",
@@ -1040,11 +1045,6 @@
     },
     {
       "window": "recent20",
-      "count": 76,
-      "rate": 6.07
-    },
-    {
-      "window": "overdue",
       "count": 76,
       "rate": 6.07
     },
@@ -1059,8 +1059,44 @@
       "rate": 5.75
     }
   ],
-  "frontierHitRate": 2.24,
+  "frontierHitRate": 2.23,
   "recentRecords": [
+    {
+      "draw": 1253,
+      "date": "2026-12-05",
+      "selectedExpert": "reentry",
+      "requiredFrontierLimit": 43,
+      "winningRanks": [
+        9,
+        20,
+        34,
+        36,
+        37,
+        43
+      ],
+      "expertRequiredLimits": {
+        "balanced": 43,
+        "recent20": 42,
+        "recent50": 45,
+        "recent200": 40,
+        "longTerm": 44,
+        "decayed": 40,
+        "reentry": 43,
+        "transition": 44,
+        "overdue": 28
+      },
+      "expertAverageRanks": {
+        "balanced": 28.5,
+        "recent20": 26.166666666666668,
+        "recent50": 27.833333333333332,
+        "recent200": 22.833333333333332,
+        "longTerm": 24.333333333333332,
+        "decayed": 27.666666666666668,
+        "reentry": 29.833333333333332,
+        "transition": 22,
+        "overdue": 13.166666666666666
+      }
+    },
     {
       "draw": 1252,
       "date": "2026-11-28",
@@ -1455,42 +1491,6 @@
         "reentry": 26.166666666666668,
         "transition": 29.166666666666668,
         "overdue": 24.666666666666668
-      }
-    },
-    {
-      "draw": 1241,
-      "date": "2026-09-12",
-      "selectedExpert": "reentry",
-      "requiredFrontierLimit": 38,
-      "winningRanks": [
-        1,
-        5,
-        18,
-        19,
-        22,
-        38
-      ],
-      "expertRequiredLimits": {
-        "balanced": 44,
-        "recent20": 41,
-        "recent50": 44,
-        "recent200": 43,
-        "longTerm": 42,
-        "decayed": 42,
-        "reentry": 38,
-        "transition": 35,
-        "overdue": 41
-      },
-      "expertAverageRanks": {
-        "balanced": 23,
-        "recent20": 27.333333333333332,
-        "recent50": 24.166666666666668,
-        "recent200": 19.166666666666668,
-        "longTerm": 22.5,
-        "decayed": 27.166666666666668,
-        "reentry": 17.166666666666668,
-        "transition": 22.5,
-        "overdue": 22.166666666666668
       }
     }
   ]
