@@ -1,4 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { installedUiRelease } from "./ui-release.mjs";
+
+if (installedUiRelease() >= 93) process.exit(0);
 
 async function read(path) {
   return readFile(path, "utf8");

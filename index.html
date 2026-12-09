@@ -7,7 +7,7 @@
     <title>사주 로또 추천기</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=feedback-v94" />
+    <link rel="stylesheet" href="styles.css?v=feedback-v95" />
   </head>
   <body>
     <main class="app-shell">
@@ -15,7 +15,7 @@
         <div>
           <p class="eyebrow">Lucky Ritual Lab</p>
           <h1 id="app-title">사주 로또 추천기</h1>
-          <p class="hero-copy">번호, 시간, 방향, 개운 루틴까지 한 번에 보는 나만의 행운 리포트</p>
+          <p class="hero-copy">내 사주와 회차별 번호 흐름으로 고르는 로또 6/45 조합</p>
         </div>
         <div class="data-badge">
           <span>최신 회차</span>
@@ -24,17 +24,17 @@
       </section>
 
       <section class="notice">
-        <strong>수동 번호와 사주 구매 시점을 분리했습니다.</strong>
+        <strong>1·2등 당첨 기회가 겹치지 않도록 조합을 고릅니다.</strong>
         <span>
-          파란 수동 5게임은 과거 당첨번호 통계만으로 고르고, 사주는 빨간 자동 구매 날짜·시간 안내에만 사용합니다.
-          모든 조합의 1등 확률은 같으며 당첨을 보장하지 않습니다.
+          같은 회차에 여러 게임을 고를 때 두 조합이 공유하는 번호를 4개 이하로 제한합니다.
+          이 조건을 지키면 공정한 추첨에서 선택한 게임 중 하나 이상이 1등 또는 2등에 들 확률이 최대가 됩니다.
         </span>
       </section>
 
       <section class="quick-guide" aria-label="처음 이용 안내">
         <div>
-          <strong>처음이면 기본값 그대로 추천 생성만 누르세요.</strong>
-          <span>수동 5게임은 누구에게나 같은 통계 기준이며, 출생정보는 자동 구매 시점만 개인화합니다.</span>
+          <strong>출생정보를 입력하고 게임 수를 고르세요.</strong>
+          <span>당첨 기회가 같은 조합 중 내 사주, 추첨일의 기운, 최근 본번호·보너스번호 흐름을 반영해 고릅니다.</span>
         </div>
         <ol>
           <li><span>1</span> 생년월일</li>
@@ -53,15 +53,15 @@
           <form id="settingsForm">
             <div class="form-intro">
               <span>기본 추천</span>
-              <strong>가장 쉬운 5장 추천</strong>
-              <p>수동 5게임은 통계로 고정하고, 입력한 사주는 자동 구매 날짜와 시간만 개인화합니다.</p>
+              <strong>로또 추천 설정</strong>
+              <p>사주를 계산할 출생정보를 입력하세요. 출생시각을 모르면 아래에서 ‘시각 모름’을 선택하세요.</p>
             </div>
 
             <div class="field-row birth-date-row">
               <div class="field-group">
                 <div class="label-row">
                   <label for="birthDate">생년월일</label>
-                  <button class="help-button" type="button" data-help="태어난 날짜로 기본 성향과 오늘 운세 흐름을 읽습니다. 월주는 단순 음력월이 아니라 24절기 절입 기준으로 계산합니다. 양력/음력을 선택할 수 있고, 입력값은 이 기기에만 저장됩니다. 추천 번호는 통계 분포가 중심이고 사주는 자동 구매 시점 풀이에 사용합니다.">?</button>
+                  <button class="help-button" type="button" data-help="양력 또는 한국 음력의 평달·윤달을 선택하세요. 출생일의 월주는 절입 시각을 기준으로 계산합니다. 입력한 출생정보는 이 기기에 저장됩니다.">?</button>
                 </div>
                 <input id="birthDate" name="birthDate" type="text" value="1990-01-01" inputmode="numeric" autocomplete="bday" enterkeyhint="done" maxlength="12" placeholder="1998-08-27" />
               </div>
@@ -164,8 +164,8 @@
 
               <div class="field-group">
                 <div class="label-row">
-                  <label for="setCount">추천 세트</label>
-                  <button class="help-button" type="button" data-help="화면에 보여줄 수동 구매 조합 수입니다. 기본은 5게임이며 출생정보나 사주와 관계없이 같은 통계 순위에서 고릅니다.">?</button>
+                  <label for="setCount">추천 게임 수</label>
+                  <button class="help-button" type="button" data-help="같은 회차에서 함께 확인할 게임 수입니다. 1~10게임을 고를 수 있고 기본값은 5게임입니다.">?</button>
                 </div>
                 <input id="setCount" name="setCount" type="number" min="1" max="10" value="5" />
               </div>
@@ -178,14 +178,14 @@
             <details class="setting-details">
               <summary>
                 <span>추천 기준 조정</span>
-                <small>자동 추천 후 필요할 때 조절</small>
+                <small>번호 흐름을 살펴볼 회차 범위</small>
               </summary>
               <div class="setting-body">
                 <div class="field-row">
                   <div class="field-group">
                     <div class="label-row">
                       <label for="recentWindow">최근 흐름</label>
-                      <button class="help-button" type="button" data-help="최근 몇 번의 당첨번호를 더 중요하게 볼지 정합니다. 20회는 아주 최근 흐름, 50회는 기본 추천, 100~200회는 중기 흐름, 500~1000회와 전체 회차는 장기 흐름입니다. 추천 생성 시에는 개인 재현 결과에 맞는 흐름이 자동 적용됩니다.">?</button>
+                      <button class="help-button" type="button" data-help="최근 본번호와 보너스번호의 출현 흐름을 살펴볼 회차 수입니다. 기본값은 50회입니다.">?</button>
                     </div>
                     <select id="recentWindow" name="recentWindow">
                       <option value="20">20회</option>
@@ -198,7 +198,7 @@
                       <option value="all">전체 회차</option>
                     </select>
                   </div>
-                  <div class="field-group">
+                  <div class="field-group is-hidden" hidden>
                     <div class="label-row">
                       <label for="candidatePoolSize">랭킹 감사 범위</label>
                       <button class="help-button" type="button" data-help="전체 조합 중 몇 개 구간까지 내부 점수화를 살펴볼지 정합니다. 핵심 후보망 수는 고정하지 않고, 당첨모양 학습과 개인 설정을 반영해 자동으로 정합니다. 이 설정은 추천 후보망을 무작정 키우는 설정이 아니라, 역검증 감사 범위를 넓히는 설정입니다.">?</button>
@@ -219,7 +219,7 @@
                     <input id="minScore" name="minScore" type="hidden" value="80" />
                   </div>
                 </div>
-                <label class="check-row option-check">
+                <label class="check-row option-check is-hidden" hidden>
                   <input id="topOnly" name="topOnly" type="checkbox" checked />
                   <span>당첨분포 우선 보기</span>
                   <button class="help-button" type="button" data-help="점수가 높은 조합을 억지로 고르는 방식이 아니라, 실제 당첨번호들이 과거에 가장 많이 분포했던 패턴을 닮은 조합을 우선해서 보여줍니다. 체크 해제 시에는 분포가 좋은 후보 중에서도 서로 너무 비슷한 조합을 줄여 다양성도 확보합니다.">?</button>
@@ -238,7 +238,7 @@
                 <option value="wealth">재성 강화형</option>
                 <option value="climate">조후 균형형</option>
               </select>
-              <p id="autoSajuStatus">사주는 자동 구매 시점에만 사용합니다.</p>
+              <p id="autoSajuStatus">동일한 당첨 기회를 가진 번호를 사주와 회차 흐름으로 고릅니다.</p>
             </div>
 
             <details class="setting-details">
@@ -292,25 +292,25 @@
               <strong id="latestNumbers">-</strong>
             </div>
             <div class="metric">
-              <span>1등 확률</span>
-              <strong>1 / 8,145,060</strong>
+              <span>1게임의 1·2등 확률</span>
+              <strong>1 / 1,163,580</strong>
             </div>
           </div>
 
           <section class="recommendation-area" aria-labelledby="recommend-title">
             <div class="section-heading">
               <div class="heading-with-help">
-                <h2 id="recommend-title">통계 기반 수동 5게임</h2>
-                <button class="help-button" type="button" data-help="과거 당첨번호의 빈도·간격·합계·홀짝·구간 분포와 최근 흐름을 함께 점수화한 수동 추천입니다. 같은 데이터와 설정이면 출생정보와 관계없이 같은 결과가 나옵니다. 모든 개별 조합의 추첨 확률은 같습니다.">?</button>
+                <h2 id="recommend-title">1·2등 목표 추천 조합</h2>
+                <button class="help-button" type="button" data-help="본번호 6개와 보너스번호를 합친 7개 안에 내 번호 6개가 모두 있으면 1등 또는 2등입니다. 두 게임이 같은 7개 안에 함께 들어가려면 적어도 5개 번호를 공유해야 합니다. 각 쌍의 공통 번호를 4개 이하로 유지하면 당첨 기회가 겹치지 않습니다.">?</button>
               </div>
-              <p id="scoreSummary">사주와 분리한 당첨번호 통계를 계산 중입니다.</p>
+              <p id="scoreSummary">선택한 게임 수의 1·2등 확률을 계산 중입니다.</p>
             </div>
             <div id="lottoWealthMoment" class="wealth-moment-card" hidden></div>
             <div class="candidate-toolbar">
               <div id="candidateStats" class="candidate-stats"></div>
-              <button id="shuffleCandidates" class="shuffle-action" type="button">후보 랜덤 배치</button>
+              <button id="shuffleCandidates" class="shuffle-action is-hidden" type="button" hidden>후보 랜덤 배치</button>
             </div>
-            <div id="recommendations" class="recommendations"></div>
+            <div id="recommendations" class="recommendations" aria-live="polite"></div>
           </section>
 
           <section class="draw-result-panel analysis-panel" aria-labelledby="draw-title">
@@ -361,11 +361,14 @@
           <section class="analysis-grid" aria-label="번호 연결">
             <div class="analysis-panel">
               <div class="section-heading compact">
-                <h2>번호 연결</h2>
-                <p>내게 잘 맞는 번호감</p>
+                <div class="heading-with-help">
+                  <h2>사주와 번호 연결</h2>
+                  <button class="help-button" type="button" data-help="이 앱은 번호대(50%), 끝자리(32%), 5로 나눈 나머지(18%)를 각각 오행에 대응시켜 번호를 고릅니다. 이 비율은 앱의 개인화 기준입니다.">?</button>
+                </div>
+                <p>내 원국과 목표 추첨일의 오행</p>
               </div>
               <div id="mappingReading" class="mapping-reading"></div>
-              <div id="previousDrawAudit" class="previous-draw-audit"></div>
+              <div id="previousDrawAudit" class="previous-draw-audit is-hidden" hidden></div>
             </div>
           </section>
 
@@ -401,8 +404,8 @@
             </div>
           </section>
 
-          <section class="analysis-grid" aria-label="통계 분석">
-            <div class="analysis-panel">
+          <section aria-label="통계 분석">
+            <div class="analysis-panel is-hidden" hidden>
               <div class="section-heading compact">
                 <div class="heading-with-help">
                   <h2>다음 회차 후보망</h2>
@@ -417,9 +420,9 @@
               <div class="section-heading compact">
                 <div class="heading-with-help">
                   <h2>핫 앤 콜드</h2>
-                  <button class="help-button" type="button" data-help="Hot은 최근 흐름과 전체 통계에서 비교적 자주 보인 번호입니다. Cold는 오래 나오지 않았거나 최근 흐름에서 뜸했던 번호입니다. 둘 다 당첨을 보장하는 뜻은 아니고, 번호 흐름을 이해하기 위한 참고 지표입니다.">?</button>
+                  <button class="help-button" type="button" data-help="선택한 회차 범위에서 각 번호가 본번호 또는 보너스번호로 나온 횟수를 셉니다. Hot은 자주 나온 번호, Cold는 적게 나온 번호를 보여줍니다.">?</button>
                 </div>
-                <p id="hotColdCaption">최근 회차와 전체 회차를 함께 반영</p>
+                <p id="hotColdCaption">선택한 회차의 본번호·보너스번호 출현 횟수</p>
               </div>
               <div class="rank-columns">
                 <div>
@@ -539,16 +542,17 @@
 
     <div id="helpPopover" class="help-popover" hidden></div>
 
-    <script defer src="data/lotto-results.js?v=feedback-v94"></script>
-    <script defer src="data/pension-results.js?v=feedback-v94"></script>
-    <script defer src="data/lotto-recall-profile.js?v=feedback-v94"></script>
-    <script defer src="data/korean-lunar-years.js?v=feedback-v94"></script>
-    <script defer src="data/solar-terms.js?v=feedback-v94"></script>
-    <script defer src="data/saju-classical-sources.js?v=feedback-v94"></script>
-    <script defer src="data/saju-expert-rules.js?v=feedback-v94"></script>
-    <script defer src="data/saju-expert-cases.js?v=feedback-v94"></script>
-    <script defer src="data/saju-eval-cases.js?v=feedback-v94"></script>
-    <script defer src="data/saju-lotto-bridge-rules.js?v=feedback-v94"></script>
-    <script defer src="app.js?v=feedback-v94"></script>
+    <script defer src="data/lotto-results.js?v=feedback-v95"></script>
+    <script defer src="data/pension-results.js?v=feedback-v95"></script>
+    <script defer src="data/lotto-recall-profile.js?v=feedback-v95"></script>
+    <script defer src="data/korean-lunar-years.js?v=feedback-v95"></script>
+    <script defer src="data/solar-terms.js?v=feedback-v95"></script>
+    <script defer src="data/saju-classical-sources.js?v=feedback-v95"></script>
+    <script defer src="data/saju-expert-rules.js?v=feedback-v95"></script>
+    <script defer src="data/saju-expert-cases.js?v=feedback-v95"></script>
+    <script defer src="data/saju-eval-cases.js?v=feedback-v95"></script>
+    <script defer src="data/saju-lotto-bridge-rules.js?v=feedback-v95"></script>
+    <script defer src="data/top-two.js?v=feedback-v95"></script>
+    <script defer src="app.js?v=feedback-v95"></script>
   </body>
 </html>

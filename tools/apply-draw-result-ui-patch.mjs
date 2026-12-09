@@ -1,4 +1,7 @@
 import fs from "node:fs";
+import { installedUiRelease } from "./ui-release.mjs";
+
+if (installedUiRelease() >= 89) process.exit(0);
 
 const KR = {
   resultBasis: "\uB3D9\uD589\uBCF5\uAD8C \uACF5\uAC1C \uB370\uC774\uD130\uB97C \uAE30\uC900\uC73C\uB85C \uD45C\uC2DC\uD569\uB2C8\uB2E4",

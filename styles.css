@@ -1325,17 +1325,17 @@ button:focus-visible {
 }
 
 .candidate-toolbar {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
-  align-items: stretch;
   margin-bottom: 12px;
 }
 
 .candidate-stats {
   display: grid;
-  grid-template-columns: minmax(230px, 1.4fr) repeat(4, minmax(106px, 0.7fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+
+.candidate-stats .candidate-hero-stat {
+  grid-column: 1 / -1;
 }
 
 .candidate-hero-stat {
@@ -3664,17 +3664,11 @@ line-height: 1;
     padding: 10px 8px;
   }
 
-  .candidate-toolbar,
   .candidate-stats {
-    grid-template-columns: 1fr;
-  }
-
-  .candidate-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .candidate-hero-stat {
-    grid-column: 1 / -1;
     padding: 13px;
   }
 
