@@ -32,6 +32,10 @@ function sevenBallSets(ticket) {
 
 function assertCoverage(result, count) {
   const tickets = ticketsFrom(result);
+  const pool = new Set(result.pool);
+  assert.equal(result.pool.length, 25);
+  assert.equal(pool.size, 25);
+  assert.ok(tickets.flat().every((n) => pool.has(n)));
   const covered = new Set();
   let maxOverlap = 0;
   assert.equal(tickets.length, count);
@@ -168,6 +172,24 @@ async function main() {
     assert.equal(target.round, round);
     assert.equal(target.date, date);
   }
+  const record = recallProfile.referencePattern;
+  const sample = record.best.birth;
+  const targetDate = first.nextLottoTarget(dataset.draws.at(-1)).date;
+  const referenceTickets = (api) => api.buildTopTwoRecommendation(
+    api.buildReferenceChart(sample), dataset.draws, record.windowSize, 5, targetDate);
+  const one = referenceTickets(first);
+  const two = referenceTickets(second);
+  assert.deepEqual(Array.from(one.pool), Array.from(two.pool));
+  assert.deepEqual(ticketsFrom(one), ticketsFrom(two));
+  const matchingPerson = runAppEngine(appSource, dataset, {
+    ...common, birthDate: sample.date, birthTime: String(sample.hour).padStart(2, "0") + ":00",
+    birthGender: sample.gender, birthPlace: "unknown", timeCorrection: false, mode: "balance",
+  }, recallProfile, referenceData);
+  const personal = matchingPerson.buildTopTwoRecommendation(matchingPerson.buildSajuProfile(),
+    dataset.draws, record.windowSize, 5, targetDate);
+  assert.deepEqual(Array.from(personal.pool), Array.from(one.pool));
+  assert.deepEqual(ticketsFrom(personal), ticketsFrom(one));
+
   const drawDate = "2024-02-10";
   const history = dataset.draws.filter((draw) => draw.date < drawDate).slice(-100);
   assert.equal(history.length, 100);
