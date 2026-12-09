@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { firstPrizeForecast } from "./ai-first.mjs";
+import { topTwoPrizeForecast } from "./ai-first.mjs";
 import { auditReferencePatterns } from "./reference-pattern.mjs";
 
 const rootDir = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -452,7 +452,7 @@ async function main() {
   const profile = {
     schemaVersion: 2,
     referencePattern: await auditReferencePatterns(draws),
-    aiFirst: firstPrizeForecast(draws),
+    aiFirst: topTwoPrizeForecast(draws),
     generatedAt: new Date().toISOString(),
     basisLatestDraw: dataset.latestDraw,
     basisLatestDate: dataset.latestDate,

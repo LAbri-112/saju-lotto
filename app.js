@@ -5894,6 +5894,13 @@
     return `<b class="audit-ball ${rangeClass(number)}">${number}</b>`;
   }
 
+  function reducedFraction(numerator, denominator) {
+    let divisor = denominator;
+    let remainder = numerator;
+    while (remainder) [divisor, remainder] = [remainder, divisor % remainder];
+    return `${formatNumber(numerator / divisor)} / ${formatNumber(denominator / divisor)}`;
+  }
+
   function renderRecommendations(result) {
     const { items, coveredDrawSets, totalDrawSets, maxOverlap, target, history } = result;
     const historyLabel = history.count
@@ -5902,12 +5909,7 @@
     document.querySelector("#scoreSummary").textContent =
       `제${formatNumber(target.round)}회 · ${target.date} 추첨 · ${historyLabel}`;
 
-    let divisor = totalDrawSets;
-    let remainder = coveredDrawSets;
-    while (remainder) {
-      [divisor, remainder] = [remainder, divisor % remainder];
-    }
-    const fraction = `${formatNumber(coveredDrawSets / divisor)} / ${formatNumber(totalDrawSets / divisor)}`;
+    const fraction = reducedFraction(coveredDrawSets, totalDrawSets);
     const percent = (100 * coveredDrawSets / totalDrawSets).toFixed(6);
     candidateStats.innerHTML = `
       <div class="candidate-hero-stat">
@@ -8142,7 +8144,7 @@
   }
 
   function aiReportMatches(report, target) {
-    return report?.version === 1 && report.targetDate === target.date &&
+    return report?.version === 2 && report.targetDate === target.date &&
       report.targetRound === target.round && report.basisRound === target.round - 1;
   }
 
@@ -8179,15 +8181,21 @@
       const count = clamp(Math.trunc(Number(setCount.value)) || 5, 1, 10);
       const weekday = "일월화수목금토"[dayIndex];
       const test = report.test;
-      const hits = test.wins[dayIndex].slice(0, count).reduce((a, b) => a + b, 0);
+      const tally = byDay => byDay[dayIndex].slice(0, count).reduce((a, b) => a + b, 0);
+      const fraction = reducedFraction(count, 1163580);
       status.textContent = `${koreaDate} (${weekday}) 추천 · 제${formatNumber(target.round)}회 ${target.date} 추첨 · 제${formatNumber(report.basisRound)}회까지 학습`;
       document.querySelector("#aiFirstStats").innerHTML = `
-        <div class="candidate-hero-stat"><span>오늘 ${count}게임 중 1등이 나올 확률</span>
-          <strong>${count} / 8,145,060</strong><em>공정한 한 회차에서 서로 다른 ${count}게임 기준</em></div>
-        <div class="candidate-stat-card"><span>과거 1등 적중</span><strong>${formatNumber(hits)}건</strong>
-          <em>매회 ${weekday}요일 추천 ${count}게임</em></div>
+        <div class="candidate-hero-stat"><span>오늘 ${count}게임 중 하나 이상이 1·2등에 들 확률</span>
+          <strong>${fraction}</strong><em>공정한 한 회차 기준 · 당첨 경우 ${count * 39}가지 / 전체 45,379,620가지</em></div>
+        <div class="candidate-stat-card"><span>과거 1등 적중</span><strong>${formatNumber(tally(test.first))}건</strong><em>본번호 6개</em></div>
+        <div class="candidate-stat-card"><span>과거 2등 적중</span><strong>${formatNumber(tally(test.second))}건</strong><em>본번호 5개와 보너스</em></div>
         <div class="candidate-stat-card"><span>검증 구간</span><strong>${formatNumber(test.rounds)}회</strong>
-          <em>${test.rounds ? `제${test.fromRound}~${formatNumber(test.throughRound)}회 · 총 ${formatNumber(test.rounds * count)}게임` : "초기 학습 중"}</em></div>`;
+          <em>${test.rounds ? `제${test.fromRound}~${formatNumber(test.throughRound)}회 · 매회 ${weekday}요일 ${count}게임` : "초기 학습 중"}</em></div>
+        <div class="candidate-stat-card"><span>균등 추첨 시 기대 적중</span><strong>${(test.rounds * count / 1163580).toFixed(4)}건</strong>
+          <em>같은 ${formatNumber(test.rounds * count)}게임의 이론 평균</em></div>`;
+      document.querySelector("#aiForecastComparison").textContent = test.rounds
+        ? `추첨 전 모델이 실제 7개 번호에 부여한 확률의 평균 로그 손실은 ${test.modelLogLoss.toFixed(5)}, 모든 조합을 똑같이 본 기준은 ${test.uniformLogLoss.toFixed(5)}입니다. 낮을수록 실제 결과에 더 높은 확률을 부여한 것입니다.`
+        : "예측 오차를 비교할 회차가 아직 없습니다.";
       document.querySelector("#aiFirstPool").innerHTML = renderMiniBalls([...report.pool].sort((a, b) => a - b));
       document.querySelector("#aiFirstGames").innerHTML = ticketCards(report.days[dayIndex].tickets.slice(0, count));
     } else if (current) {
