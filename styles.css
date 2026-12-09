@@ -255,6 +255,8 @@ label {
   align-items: start;
 }
 
+.main-panel[hidden],
+.element-bars[hidden],
 .game-panel[hidden] {
   display: none !important;
 }

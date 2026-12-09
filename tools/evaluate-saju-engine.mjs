@@ -25,7 +25,8 @@ for (const testCase of evalData.evalCases ?? []) {
     birthCalendar: input.calendar ?? "solar",
     birthGender: input.gender ?? "unknown",
     birthBranch: String(input.birthBranch ?? 6),
-    birthTime: "12:30",
+    birthTime: input.birthTime ?? "",
+    pensionBirthDate: input.pensionBirthDate,
     unknownTime: Boolean(input.unknownTime),
     birthPlace: input.birthPlace ?? "unknown",
     timeCorrection: input.timeCorrection ?? false,
@@ -48,12 +49,38 @@ for (const testCase of evalData.evalCases ?? []) {
     evalCases: evalData,
     lottoBridgeRules,
   });
+  const birth = engine.selectedBirthDateParts();
+  if (!birth || !engine.computeBirthCorrection().validClock || testCase.expected?.invalid) {
+    const passed = Boolean(testCase.expected?.invalid) && (!birth || !engine.computeBirthCorrection().validClock);
+    results.push({ id: testCase.id, passed });
+    if (!passed) failures.push({ id: testCase.id, mismatches: ["birth-input validity differs"] });
+    continue;
+  }
   const profile = engine.buildSajuProfile("balance");
   const actualPillars = Object.fromEntries(profile.pillars.map((pillar) => [pillar.kind, pillar.name]));
   const expectedPillars = testCase.expected?.pillars ?? {};
   const mismatches = Object.entries(expectedPillars)
     .filter(([kind, expected]) => actualPillars[kind] !== expected)
     .map(([kind, expected]) => `${kind}: expected ${expected}, got ${actualPillars[kind] ?? "missing"}`);
+  const expected = testCase.expected;
+  if (input.unknownTime && actualPillars.hour) mismatches.push("unknown time produced an hour pillar");
+  if (expected.solarDate && expected.solarDate !== [birth.year, birth.month, birth.day].join("-")) {
+    mismatches.push("converted solar date differs");
+  }
+  if (expected.timingNote && !engine.birthTimingNote(profile.birth.correction).includes(expected.timingNote)) {
+    mismatches.push("missing time uncertainty");
+  }
+  if (expected.civilShift != null && profile.birth.correction.civilShift !== expected.civilShift) mismatches.push("civil offset differs");
+  if (expected.pensionCivilShift != null && engine.pensionBirthForSaju().correction.civilShift !== expected.pensionCivilShift) {
+    mismatches.push("pension birth date reused another date's correction");
+  }
+  if (expected.fortune) {
+    const at = new Date(expected.fortune.at);
+    for (const [period, names] of Object.entries(expected.fortune.periods)) {
+      const entries = engine.fortuneEntries(profile, period, at);
+      if (entries.map((entry) => entry.pillar.name).join(" ") !== names) mismatches.push(period + " fortune pillars differ");
+    }
+  }
   const interactionLabels = [
     ...(profile.interactions?.items ?? []),
     ...(profile.interactions?.stars ?? []),
@@ -126,7 +153,7 @@ for (const testCase of evalData.evalCases ?? []) {
   ) {
     mismatches.push("natal wealth and current timing are not separated");
   }
-  if (profile.wealthProfile?.birthTimeReliability !== (input.unknownTime ? 0.52 : 0.92)) {
+  if (profile.wealthProfile?.birthTimeReliability !== (input.unknownTime ? 0.52 : input.birthTime ? 0.92 : 0.72)) {
     mismatches.push("birth-time uncertainty is not reflected in wealth confidence");
   }
   if (profile.wealthProfile?.careerSignalExcludedFromLotteryScore !== true) {
