@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+
+const lunarDataSource = readFileSync(new URL("../data/korean-lunar-years.js", import.meta.url), "utf8");
 
 function parseArgs(argv) {
   return Object.fromEntries(
@@ -90,6 +93,11 @@ export function exposeAppEngine(appSource) {
     `
   window.__APP__ = {
     buildStats,
+    selectedBirthDateParts,
+    computeBirthCorrection,
+    pensionBirthForSaju,
+    birthTimingNote,
+    fortuneEntries,
     buildSajuProfile,
     buildStatisticalScoringContext,
     buildNumberScores,
@@ -159,6 +167,7 @@ export function runAppEngine(appSource, dataset, config, recallProfile = null, r
   context.window.window = context.window;
 
   vm.createContext(context);
+  vm.runInContext(lunarDataSource, context);
   vm.runInContext(exposeAppEngine(appSource), context, { filename: "app.js" });
   return context.window.__APP__;
 }

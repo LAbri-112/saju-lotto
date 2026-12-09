@@ -190,10 +190,38 @@
     jeju: { label: "제주특별자치도", lat: 33.4996, lng: 126.5312 },
   };
 
-  const koreaDstRanges = [
-    { start: [1987, 5, 10, 2, 0], end: [1987, 10, 11, 3, 0] },
-    { start: [1988, 5, 8, 2, 0], end: [1988, 10, 9, 3, 0] },
-  ];
+  // IANA tzdb Asia/Seoul. Each UTC transition starts a new civil offset in seconds.
+  const koreanOffsets = [
+    ["1899-01-01T00:00:00Z", 30472],
+    ["1908-03-31T15:32:08Z", 30600],
+    ["1911-12-31T15:30:00Z", 32400],
+    ["1948-05-31T15:00:00Z", 36000],
+    ["1948-09-12T14:00:00Z", 32400],
+    ["1949-04-02T15:00:00Z", 36000],
+    ["1949-09-10T14:00:00Z", 32400],
+    ["1950-03-31T15:00:00Z", 36000],
+    ["1950-09-09T14:00:00Z", 32400],
+    ["1951-05-05T15:00:00Z", 36000],
+    ["1951-09-08T14:00:00Z", 32400],
+    ["1954-03-20T15:00:00Z", 30600],
+    ["1955-05-04T15:30:00Z", 34200],
+    ["1955-09-08T14:30:00Z", 30600],
+    ["1956-05-19T15:30:00Z", 34200],
+    ["1956-09-29T14:30:00Z", 30600],
+    ["1957-05-04T15:30:00Z", 34200],
+    ["1957-09-21T14:30:00Z", 30600],
+    ["1958-05-03T15:30:00Z", 34200],
+    ["1958-09-20T14:30:00Z", 30600],
+    ["1959-05-02T15:30:00Z", 34200],
+    ["1959-09-19T14:30:00Z", 30600],
+    ["1960-04-30T15:30:00Z", 34200],
+    ["1960-09-17T14:30:00Z", 30600],
+    ["1961-08-09T15:30:00Z", 32400],
+    ["1987-05-09T17:00:00Z", 36000],
+    ["1987-10-10T17:00:00Z", 32400],
+    ["1988-05-07T17:00:00Z", 36000],
+    ["1988-10-08T17:00:00Z", 32400],
+  ].map(([start, seconds]) => ({ start: Date.parse(start), offset: seconds * 1000 }));
 
   const solarMonthTerms = [
     { key: "lichun", label: "입춘", longitude: 315, approxMonth: 2, approxDay: 4, monthNo: 1, branchIndex: 2, season: "spring" },
@@ -649,6 +677,7 @@
   const birthCalendar = document.querySelector("#birthCalendar");
   const birthGender = document.querySelector("#birthGender");
   const birthCalendarStatus = document.querySelector("#birthCalendarStatus");
+  const birthTime = document.querySelector("#birthTime");
   const birthBranch = document.querySelector("#birthBranch");
   const birthPlace = document.querySelector("#birthPlace");
   const timeCorrection = document.querySelector("#timeCorrection");
@@ -716,17 +745,20 @@
   };
   const profileStorageKey = "saju-lotto-profile-v1";
   const pensionProfileStorageKey = "saju-lotto-pension-profile-v2";
-  const lunarFormatter = (() => {
-    try {
-      return new Intl.DateTimeFormat("ko-KR-u-ca-chinese", {
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-      });
-    } catch {
-      return null;
+  // Lunar 1899-01-01 corresponds to Gregorian 1899-02-10. Index months once.
+  const koreanLunarMonths = [];
+  let monthStart = Date.UTC(1899, 1, 10);
+  for (const [index, bits] of (window.KOREAN_LUNAR_YEARS ?? []).entries()) {
+    const year = 1899 + index;
+    const leapMonth = (bits >> 12) & 15;
+    for (let month = 1; month <= 12; month += 1) {
+      for (const leap of month === leapMonth ? [false, true] : [false]) {
+        const days = 29 + ((bits >> (leap ? 16 : 12 - month)) & 1);
+        koreanLunarMonths.push({ year, month, leap, days, start: monthStart });
+        monthStart += days * 86400000;
+      }
     }
-  })();
+  }
 
   function clamp(value, min = 0, max = 1) {
     return Math.max(min, Math.min(max, value));
@@ -1062,68 +1094,33 @@
   }
 
   function lunarPartsFromSolar(year, month, day) {
-    if (!lunarFormatter) return null;
-    const date = new Date(Date.UTC(year, month - 1, day, 12));
-    const parts = Object.fromEntries(
-      lunarFormatter
-        .formatToParts(date)
-        .filter((part) => ["relatedYear", "year", "month", "day"].includes(part.type))
-        .map((part) => [part.type, part.value]),
-    );
-    const lunarYear = Number(parts.relatedYear ?? parts.year);
-    const lunarMonth = Number(String(parts.month ?? "").replace(/\D/g, ""));
-    const lunarDay = Number(parts.day);
-    if (![lunarYear, lunarMonth, lunarDay].every(Number.isFinite)) return null;
-    return {
-      year: lunarYear,
-      month: lunarMonth,
-      day: lunarDay,
-      label: `음력 ${isoFromParts(lunarYear, lunarMonth, lunarDay)}`,
-    };
+    const time = localTimestamp(year, month, day);
+    const entry = koreanLunarMonths.find((item) => time >= item.start && time < item.start + item.days * 86400000);
+    return entry && { year: entry.year, month: entry.month, leap: entry.leap, day: 1 + (time - entry.start) / 86400000 };
   }
 
-  function solarPartsFromLunar(year, month, day) {
-    if (!lunarFormatter) return null;
-    const start = new Date(Date.UTC(year, 0, 1, 12));
-    const end = new Date(Date.UTC(year + 1, 2, 20, 12));
+  function solarPartsFromLunar(year, month, day, leap) {
+    const entry = koreanLunarMonths.find((item) => item.year === year && item.month === month && item.leap === leap);
+    if (!entry || day < 1 || day > entry.days) return null;
+    const date = new Date(entry.start + (day - 1) * 86400000);
+    return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+  }
 
-    for (let time = start.getTime(); time <= end.getTime(); time += 86400000) {
-      const date = new Date(time);
-      const lunar = lunarPartsFromSolar(
-        date.getUTCFullYear(),
-        date.getUTCMonth() + 1,
-        date.getUTCDate(),
-      );
-      if (lunar?.year === year && lunar.month === month && lunar.day === day) {
-        return {
-          year: date.getUTCFullYear(),
-          month: date.getUTCMonth() + 1,
-          day: date.getUTCDate(),
-        };
-      }
-    }
-
-    return null;
+  function validatedBirthDate(text, calendar = "solar") {
+    const input = parseIsoDateParts(text);
+    if (!input || input.year < 1900 || input.month < 1 || input.month > 12 || input.day < 1) return null;
+    const { year, month, day } = input;
+    const leap = calendar === "lunar-leap";
+    const lunar = calendar === "lunar" || leap;
+    const solar = lunar ? solarPartsFromLunar(year, month, day, leap) : input;
+    if (!solar || new Date(localTimestamp(solar.year, solar.month, solar.day)).getUTCDate() !== solar.day) return null;
+    const today = kstPartsFromUtc(new Date());
+    if (isoFromParts(solar.year, solar.month, solar.day) > isoFromParts(today.year, today.month, today.day)) return null;
+    return { ...solar, input, calendar: lunar ? "lunar" : "solar", leap, converted: lunar };
   }
 
   function selectedBirthDateParts() {
-    const parts = parseIsoDateParts(birthDate.value) ?? { year: 1990, month: 1, day: 1 };
-    if (birthCalendar?.value !== "lunar") {
-      return {
-        ...parts,
-        input: parts,
-        calendar: "solar",
-        converted: false,
-      };
-    }
-
-    const solar = solarPartsFromLunar(parts.year, parts.month, parts.day);
-    return {
-      ...(solar ?? parts),
-      input: parts,
-      calendar: "lunar",
-      converted: Boolean(solar),
-    };
+    return validatedBirthDate(birthDate.value, birthCalendar?.value);
   }
 
   function selectValueIfAvailable(select, value) {
@@ -1144,13 +1141,14 @@
 
   function saveProfile() {
     if (typeof localStorage === "undefined") return;
-    if (!parseIsoDateParts(birthDate.value)) return;
+    if (!selectedBirthDateParts()) return;
 
     const profile = {
       birthCalendar: birthCalendar?.value ?? "solar",
       birthGender: birthGender?.value ?? "unknown",
       birthDate: birthDate.value,
       birthBranch: birthBranch?.value ?? "6",
+      birthTime: birthTime.value,
       unknownTime: Boolean(unknownTime?.checked),
       birthPlace: birthPlace?.value ?? "unknown",
       timeCorrection: Boolean(timeCorrection?.checked),
@@ -1178,6 +1176,7 @@
     selectValueIfAvailable(birthGender, profile.birthGender);
     if (typeof profile.birthDate === "string") birthDate.value = profile.birthDate;
     selectValueIfAvailable(birthBranch, profile.birthBranch);
+    birthTime.value = profile.birthTime ?? "";
     if (unknownTime) unknownTime.checked = Boolean(profile.unknownTime);
     selectValueIfAvailable(birthPlace, profile.birthPlace);
     if (timeCorrection && typeof profile.timeCorrection === "boolean") {
@@ -1253,6 +1252,7 @@
       birthGender?.value,
       birthDate?.value,
       birthBranch?.value,
+      birthTime.value,
       unknownTime?.checked,
       birthPlace?.value,
       timeCorrection?.checked,
@@ -1294,80 +1294,47 @@
     return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
   }
 
-  function clampBirthDateInput() {
-    if (!birthDate) return false;
-
-    const today = new Date();
-    const maxIso = dateToIso(today);
-    birthDate.max = maxIso;
-    birthDate.min = "1900-01-01";
-
-    const value = normalizeBirthDateText(birthDate.value);
-    if (value !== birthDate.value) birthDate.value = value;
-    if (!value) return false;
-
-    const match = value.match(/^(\d{4,})-(\d{1,2})-(\d{1,2})$/);
-    if (!match) return false;
-
-    const currentYear = today.getFullYear();
-    const year = clamp(Number(match[1].slice(0, 4)) || currentYear, 1900, currentYear);
-    const month = clamp(Number(match[2]) || 1, 1, 12);
-    const lastDay = new Date(year, month, 0).getDate();
-    const day = clamp(Number(match[3]) || 1, 1, lastDay);
-    let next = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
-    if (next > maxIso) next = maxIso;
-    if (next !== value) birthDate.value = next;
-    birthDate.setCustomValidity("");
-    return true;
+  function validateBirthInput() {
+    birthDate.value = normalizeBirthDateText(birthDate.value);
+    const parts = selectedBirthDateParts();
+    let message = "";
+    if (!parts) {
+      message = birthCalendar.value === "solar"
+        ? "1900년 이후 오늘까지의 실제 양력 생년월일을 입력해 주세요."
+        : "해당 음력 날짜를 확인해 주세요. 평달·윤달, 29일·30일 여부와 미래 날짜를 확인하세요.";
+    } else if (!computeBirthCorrection(parts).validClock) {
+      message = "한국 시계가 앞으로 바뀌며 건너뛴 시각입니다. 출생 기록의 시각을 확인해 주세요.";
+    }
+    birthDate.setCustomValidity(message);
+    birthCalendarStatus.textContent = message || birthCalendarDescription(parts);
+    document.querySelector("#lottoWorkspace .main-panel").hidden = Boolean(message);
+    document.querySelector("#elementBars").hidden = Boolean(message);
+    if (message) timeCorrectionStatus.textContent = "";
+    return !message;
   }
 
-  function updateBirthCalendarPreview() {
-    if (!birthCalendarStatus || !birthDate?.value) return;
-    const input = parseIsoDateParts(birthDate.value);
-    if (!input) {
-      birthCalendarStatus.textContent = "생년월일을 1998-08-27처럼 입력해주세요.";
-      return;
-    }
-
-    if (birthCalendar?.value === "lunar") {
-      const solar = solarPartsFromLunar(input.year, input.month, input.day);
-      birthCalendarStatus.textContent = solar
-        ? `음력 ${birthDate.value} 입력 · 양력 ${isoFromParts(solar.year, solar.month, solar.day)}로 바꿔 사주를 계산합니다.`
-        : `음력 ${birthDate.value} 입력 · 이 브라우저에서 양력 변환을 확인하지 못해 입력일 기준으로 계산합니다.`;
-      return;
-    }
-
-    const lunar = lunarPartsFromSolar(input.year, input.month, input.day);
-    birthCalendarStatus.textContent = lunar
-      ? `양력 ${birthDate.value} 입력 · 참고 음력 ${isoFromParts(lunar.year, lunar.month, lunar.day)}입니다.`
-      : `양력 ${birthDate.value} 기준으로 계산합니다.`;
+  function birthCalendarDescription(parts) {
+    const iso = isoFromParts(parts.year, parts.month, parts.day);
+    if (parts.converted) return `음력 ${parts.leap ? "윤달" : "평달"} ${birthDate.value} → 양력 ${iso}`;
+    const lunar = lunarPartsFromSolar(parts.year, parts.month, parts.day);
+    return lunar
+      ? `양력 ${iso} · 음력 ${lunar.leap ? "윤달" : "평달"} ${isoFromParts(lunar.year, lunar.month, lunar.day)}`
+      : `양력 ${iso}`;
   }
 
   function branchForClock(hour, minute = 0) {
-    const totalMinutes = mod((Number(hour) || 0) * 60 + (Number(minute) || 0), 1440);
-    return Math.floor(mod(totalMinutes - 1410, 1440) / 120);
-  }
-
-  function branchForHour(hour) {
-    return branchForClock(hour, 0);
+    return Math.floor(mod(hour * 60 + minute + 60, 1440) / 120);
   }
 
   function selectedBirthPlace() {
     return birthPlaces[birthPlace?.value] ?? birthPlaces.unknown;
   }
 
-  function localDateValue(year, month, day, hour = 0, minute = 0) {
-    return (((year * 100 + month) * 100 + day) * 100 + hour) * 100 + minute;
-  }
-
-  function isKoreanDst(year, month, day, hour, minute) {
-    const value = localDateValue(year, month, day, hour, minute);
-    return koreaDstRanges.some((range) => {
-      const start = localDateValue(...range.start);
-      const end = localDateValue(...range.end);
-      return value >= start && value < end;
-    });
+  function birthInstants(wallTs) {
+    return koreanOffsets.map(({ start, offset }, index) => {
+      const utc = wallTs - offset;
+      return utc >= start && utc < (koreanOffsets[index + 1]?.start ?? Infinity) ? utc : null;
+    }).filter((utc) => utc !== null);
   }
 
   function localSolarCorrectionMinutes(place) {
@@ -1391,15 +1358,6 @@
     );
   }
 
-  function clockFromMinutes(totalMinutes) {
-    const normalized = mod(Math.round(totalMinutes), 1440);
-    return {
-      hour: Math.floor(normalized / 60),
-      minute: normalized % 60,
-      minuteOfDay: normalized,
-    };
-  }
-
   function formatMinutes(value) {
     if (!value) return "0분";
     const sign = value > 0 ? "+" : "-";
@@ -1409,88 +1367,78 @@
     return `${sign}${hours ? `${hours}시간 ` : ""}${minutes}분`;
   }
 
-  function computeBirthCorrection() {
-    const birthParts = selectedBirthDateParts();
+  function computeBirthCorrection(birthParts = selectedBirthDateParts()) {
     const { year, month, day } = birthParts;
     const selectedBranch = Number(birthBranch.value || 6);
-    const midpoint = midpointForBranch(selectedBranch);
+    const exact = !unknownTime.checked && /^([01]\d|2[0-3]):[0-5]\d$/.test(birthTime.value);
+    let clock = unknownTime.checked ? { hour: 12, minute: 0 } : midpointForBranch(selectedBranch);
+    if (exact) {
+      const [hour, minute] = birthTime.value.split(":").map(Number);
+      clock = { hour, minute };
+    }
+    const wallTs = localTimestamp(year, month, day, clock.hour, clock.minute);
+    const instants = birthInstants(wallTs);
+    const termTs = instants.length ? instants[0] + 9 * 3600000 : NaN;
     const place = selectedBirthPlace();
     const hasKnownPlace = Number.isFinite(place.lng);
-    const dstMinutes = isKoreanDst(year || 1990, month || 1, day || 1, midpoint.hour, midpoint.minute) ? -60 : 0;
+    const correctionEnabled = Boolean(timeCorrection.checked) && hasKnownPlace && !unknownTime.checked;
     const longitudeMinutes = localSolarCorrectionMinutes(place);
-    const equationMinutes = hasKnownPlace
-      ? equationOfTimeMinutes(year || 1990, month || 1, day || 1, midpoint.hour, midpoint.minute)
-      : 0;
-    const solarMinutes = longitudeMinutes + equationMinutes;
-    const correctionEnabled = Boolean(timeCorrection?.checked) && !unknownTime.checked;
-    const totalCorrection = correctionEnabled ? solarMinutes + dstMinutes : 0;
-    const baseMinutes = midpoint.hour * 60 + midpoint.minute;
-    const adjusted = clockFromMinutes(baseMinutes + totalCorrection);
-    const branchPhase = mod(adjusted.minuteOfDay - 90, 120);
-    const boundaryDistanceMinutes = Math.min(branchPhase, 120 - branchPhase);
-    const rawDate = new Date(Date.UTC(year || 1990, (month || 1) - 1, day || 1, 0, baseMinutes + totalCorrection));
-    const useTraditionalMidnight = midnightRule?.value === "traditional" && adjusted.minuteOfDay >= 1410;
-    const finalDate = new Date(rawDate);
-    if (useTraditionalMidnight) {
-      finalDate.setUTCDate(finalDate.getUTCDate() + 1);
-    }
-
+    const equationMinutes = hasKnownPlace ? equationOfTimeMinutes(year, month, day, clock.hour, clock.minute) : 0;
+    const civilShift = (termTs - wallTs) / 60000;
+    const totalCorrection = correctionEnabled ? longitudeMinutes + equationMinutes + civilShift : 0;
+    const adjustedTs = wallTs + Math.round(totalCorrection) * 60000;
+    const adjustedDate = new Date(adjustedTs);
+    const hour = adjustedDate.getUTCHours();
+    const minute = adjustedDate.getUTCMinutes();
+    const branch = branchForClock(hour, minute);
+    if (midnightRule.value === "traditional" && hour === 23) adjustedDate.setUTCDate(adjustedDate.getUTCDate() + 1);
+    const phase = mod(hour * 60 + minute + 60, 120);
     return {
-      place,
-      correctionEnabled,
-      solarMinutes,
-      longitudeMinutes,
-      equationMinutes,
-      dstMinutes,
-      totalCorrection,
-      hasKnownPlace,
-      boundaryDistanceMinutes,
-      boundarySensitive: boundaryDistanceMinutes <= 5,
-      method: hasKnownPlace ? "local-apparent-solar-time" : "civil-time-fallback",
-      original: {
-        year: year || 1990,
-        month: month || 1,
-        day: day || 1,
-        hour: midpoint.hour,
-        minute: midpoint.minute,
-        branch: selectedBranch,
-        calendar: birthParts.calendar,
-        input: birthParts.input,
-        converted: birthParts.converted,
-      },
-      adjusted: {
-        year: finalDate.getUTCFullYear(),
-        month: finalDate.getUTCMonth() + 1,
-        day: finalDate.getUTCDate(),
-        hour: adjusted.hour,
-        minute: adjusted.minute,
-        branch: branchForClock(adjusted.hour, adjusted.minute),
-      },
-      midnightRule: midnightRule?.value ?? "traditional",
-      unknownHour: unknownTime.checked,
+      termTs, validClock: instants.length > 0, repeatedClock: instants.length > 1,
+      exact, place, correctionEnabled, hasKnownPlace, longitudeMinutes, equationMinutes, civilShift, totalCorrection,
+      boundarySensitive: Math.min(phase, 120 - phase) <= 5,
+      original: { ...birthParts, ...clock, branch: selectedBranch },
+      adjusted: { year: adjustedDate.getUTCFullYear(), month: adjustedDate.getUTCMonth() + 1,
+        day: adjustedDate.getUTCDate(), hour, minute, branch },
+      midnightRule: midnightRule.value, unknownHour: unknownTime.checked,
     };
   }
 
+  function birthTimingNote(correction) {
+    const { year, month, day } = correction.original;
+    const isApproximate = !correction.exact;
+    const notes = [];
+    if (isApproximate) {
+      notes.push(correction.unknownHour ? "시간 미상 · 시주 제외" : "시간대의 중간 시각으로 추정");
+      const first = localTimestamp(year, month, day) + correction.civilShift * 60000;
+      const term = solarTermBoundariesAround(year).find((item) => item.localTs >= first && item.localTs < first + 86400000);
+      if (term) {
+        const at = term.localParts;
+        const previous = { ...at, minute: at.minute - 1 };
+        const describe = (parts) => {
+          const month = pillarForDateParts("month", parts).name + "월";
+          return term.key === "lichun" ? pillarForDateParts("year", parts).name + "년 " + month : month;
+        };
+        notes.push(`${formatSolarTerm(term)}(UTC+9) 전후로 ${term.key === "lichun" ? "연주·월주" : "월주"}가 달라집니다. 절입 전 ${describe(previous)}, 이후 ${describe(at)}입니다. 아래 명식은 ${correction.unknownHour ? "정오" : "구간 중간값"} 기준입니다.`);
+      }
+      if (!correction.unknownHour && correction.original.branch === 0) notes.push("자시는 밤과 새벽에 걸칩니다. 정확한 시각을 입력하면 일주를 구분할 수 있습니다.");
+    }
+    if (correction.repeatedClock) notes.push("두 번 존재했던 시각으로, 처음 기록된 시각을 기준으로 계산했습니다.");
+    return notes.join(" · ");
+  }
+
   function updateTimeCorrectionPreview(correction = computeBirthCorrection()) {
-    if (!timeCorrectionStatus) return;
+    const note = birthTimingNote(correction);
     if (correction.unknownHour) {
-      timeCorrectionStatus.textContent = "시각 모름 상태라 경도·균시차·서머타임 보정은 명식 시간 계산에 적용하지 않습니다.";
+      timeCorrectionStatus.textContent = note;
       return;
     }
-
-    const adjustedLabel = branchRangeLabel(correction.adjusted.branch);
-    const dstText = correction.dstMinutes ? "서머타임 -1시간 포함" : "서머타임 없음";
-    const ruleText = correction.midnightRule === "traditional" ? "전통 자시 기준" : "야자시/조자시 기준";
-    const placeText = correction.hasKnownPlace
-      ? `${correction.place.label} 기준 경도 ${formatMinutes(correction.longitudeMinutes)} · 균시차 ${formatMinutes(correction.equationMinutes)}`
-      : "출생지역 모름 · 지역 태양시 보정 0분";
-    const boundaryText = correction.boundarySensitive ? " · 시진 경계 5분 이내" : "";
-    const calendarText = correction.original.calendar === "lunar"
-      ? `음력 ${isoFromParts(correction.original.input.year, correction.original.input.month, correction.original.input.day)} 입력 · 양력 ${isoFromParts(correction.original.year, correction.original.month, correction.original.day)} 계산`
-      : `양력 ${isoFromParts(correction.original.year, correction.original.month, correction.original.day)} 계산`;
-    timeCorrectionStatus.textContent = `${calendarText}. ${placeText}, ${dstText}. 진태양시 보정 ${formatMinutes(correction.totalCorrection)} → ${String(
-      correction.adjusted.hour,
-    ).padStart(2, "0")}:${String(correction.adjusted.minute).padStart(2, "0")} · ${adjustedLabel} · ${ruleText}${boundaryText}`;
+    const { hour, minute, branch } = correction.adjusted;
+    const clock = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    const method = correction.correctionEnabled
+      ? `${correction.place.label} · 표준시 환산 ${formatMinutes(correction.civilShift)} · 경도 ${formatMinutes(correction.longitudeMinutes)} · 균시차 ${formatMinutes(correction.equationMinutes)}`
+      : "출생기록 시계 기준";
+    timeCorrectionStatus.textContent = [method, `${clock} ${hourBranches[branch].label}`, note].filter(Boolean).join(" · ");
   }
 
   function midpointForBranch(branchIndex) {
@@ -1498,11 +1446,6 @@
       .split(":")
       .map(Number);
     return { hour, minute };
-  }
-
-  function branchRangeLabel(branchIndex) {
-    const slot = hourBranches[mod(branchIndex, 12)];
-    return `${slot.label} ${slot.range}`;
   }
 
   function isLottoSalesWindow(date, hour) {
@@ -2143,8 +2086,8 @@
     };
   }
 
-  function parseBirth() {
-    const correction = computeBirthCorrection();
+  function parseBirth(birthParts = selectedBirthDateParts()) {
+    const correction = computeBirthCorrection(birthParts);
 
     return {
       year: correction.adjusted.year,
@@ -2373,7 +2316,7 @@
   }
 
   function getSolarMonth(birth) {
-    const birthTs = localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
+    const birthTs = birth.correction?.termTs ?? localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
     const boundaries = solarTermBoundariesAround(birth.year);
     const entered = boundaries.filter((boundary) => boundary.localTs <= birthTs).at(-1);
     const next = boundaries.find((boundary) => boundary.localTs > birthTs);
@@ -2393,20 +2336,15 @@
   }
 
   function getSajuSolarYear(birth) {
-    const birthTs = localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
-    const lichun = solarTermBoundary(solarMonthTerms[0], birth.year);
-    return birthTs >= lichun.localTs ? birth.year : birth.year - 1;
+    const birthTs = birth.correction?.termTs ?? localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
+    const year = new Date(birthTs).getUTCFullYear();
+    const lichun = solarTermBoundary(solarMonthTerms[0], year);
+    return birthTs >= lichun.localTs ? year : year - 1;
   }
 
   function ageFromBirth(birth, date = new Date()) {
-    const birthTs = localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
-    const nowTs = localTimestamp(
-      date.getFullYear(),
-      date.getMonth() + 1,
-      date.getDate(),
-      date.getHours(),
-      date.getMinutes(),
-    );
+    const birthTs = birth.correction?.termTs ?? localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
+    const nowTs = date.getTime() + 9 * 3600000;
     return Math.max(0, (nowTs - birthTs) / (365.2422 * 86400000));
   }
 
@@ -2446,7 +2384,7 @@
   function buildMajorLuckProfile(birth, monthStem, monthBranch, yearStem) {
     const gender = birthGender?.value ?? "unknown";
     const direction = luckDirectionFor(gender, yearStem);
-    const birthTs = localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
+    const birthTs = birth.correction?.termTs ?? localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
     const boundaries = solarTermBoundariesAround(birth.year);
     const targetTerm =
       direction > 0
@@ -2499,14 +2437,19 @@
     };
   }
 
-  function buildFlowPillar(kind, date = new Date()) {
-    const flowBirth = {
-      year: date.getFullYear(),
-      month: date.getMonth() + 1,
-      day: date.getDate(),
-      hour: 12,
-      minute: 0,
-    };
+  function buildFlowPillar(kind, date) {
+    return pillarForDateParts(kind, {
+      year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(),
+      hour: date.getHours(), minute: date.getMinutes(),
+    });
+  }
+
+  function pillarForDateParts(kind, flowBirth) {
+    if (kind === "day") {
+      const index = sexagenaryDayIndex(flowBirth.year, flowBirth.month, flowBirth.day);
+      return makePillar("day", index, index);
+    }
+
     const flowSolarYear = getSajuSolarYear(flowBirth);
     const flowYearIndex = mod(flowSolarYear - 4, 60);
     const flowYearStem = mod(flowYearIndex, 10);
@@ -2516,14 +2459,9 @@
       return makePillar("year", flowYearStem, flowYearBranch);
     }
 
-    if (kind === "month") {
-      const flowMonth = getSolarMonth(flowBirth);
-      const flowFirstMonthStem = mod((flowYearStem % 5) * 2 + 2, 10);
-      return makePillar("month", mod(flowFirstMonthStem + flowMonth.monthNo - 1, 10), flowMonth.branchIndex);
-    }
-
-    const dayIndex = sexagenaryDayIndex(flowBirth.year, flowBirth.month, flowBirth.day);
-    return makePillar("day", mod(dayIndex, 10), mod(dayIndex, 12));
+    const flowMonth = getSolarMonth(flowBirth);
+    const firstStem = (flowYearStem % 5) * 2 + 2;
+    return makePillar("month", firstStem + flowMonth.monthNo - 1, flowMonth.branchIndex);
   }
 
   function buildStrengthAnalysis({ counts, pillars, dayStem, dayElement, resourceElement, outputElement, wealthElement, officerElement, solarMonth, birth }) {
@@ -3104,7 +3042,7 @@
     const methodAgreement = activeYongsinMethods.length
       ? clamp(leadConsensus / activeYongsinMethods.length)
       : 0.35;
-    const birthTimeReliability = birth?.unknownHour ? 0.52 : 0.92;
+    const birthTimeReliability = birth?.unknownHour ? 0.52 : birth.correction?.exact ? 0.92 : 0.72;
     const evidenceDepth = clamp(
       (exposedWealth.length ? 0.5 : 0) + (rootedWealth.length ? 0.5 : 0),
     );
@@ -3306,22 +3244,16 @@
       elementKeys.map((key) => [key, total ? Math.round((counts[key] / total) * 1000) / 10 : 0]),
     );
 
-    const now = new Date();
-    const currentFlowBirth = {
-      year: now.getFullYear(),
-      month: now.getMonth() + 1,
-      day: now.getDate(),
-      hour: 12,
-      minute: 0,
-    };
+    const currentFlowBirth = kstPartsFromUtc(new Date());
+
     const currentSolarMonth = getSolarMonth(currentFlowBirth);
     const majorLuck = buildMajorLuckProfile(birth, monthStem, solarMonth.branchIndex, yearStem);
     if (majorLuck.current?.pillar) {
       majorLuck.current.tenGodName = tenGodLabels[tenGod(dayStem, majorLuck.current.pillar.stemIndex)];
     }
-    const flowYear = buildFlowPillar("year", now);
-    const flowMonthPillar = buildFlowPillar("month", now);
-    const flowDay = buildFlowPillar("day", now);
+    const flowYear = pillarForDateParts("year", currentFlowBirth);
+    const flowMonthPillar = pillarForDateParts("month", currentFlowBirth);
+    const flowDay = pillarForDateParts("day", currentFlowBirth);
     const timingScores = { ...usefulScores };
     flowBoost(timingScores, majorLuck.current?.pillar, 0.08);
     flowBoost(timingScores, flowYear, 0.05);
@@ -5862,6 +5794,12 @@
     if (pensionBirthDate?.value) {
       pensionBirthDate.value = normalizeBirthDateText(pensionBirthDate.value);
     }
+    const birth = pensionBirthForSaju();
+    const message = birth?.correction.validClock ? "" : "유효한 양력 생년월일을 입력하거나 로또 탭의 출생정보를 확인해 주세요.";
+    pensionBirthDate.setCustomValidity(message);
+    document.querySelector("#pensionBirthStatus").textContent = message;
+    document.querySelector("#pensionWorkspace .main-panel").hidden = Boolean(message);
+    if (message) return;
     const result = generatePensionRecommendations();
     pensionState.lastResult = result;
     renderPensionRecommendations(result, options);
@@ -6997,10 +6935,10 @@
         </svg>
         ${nodes}
       </div>
-      <p class="element-wheel-summary">가장 강한 기운은 ${elementLabel(strongest)}, 가장 보완할 기운은 ${elementLabel(
-        weakest,
-      )}입니다. 색이 차오른 면적이 클수록 그 오행이 많이 잡힌 것입니다.</p>
-      <div class="card-meta">간이 명식 ${saju.pillarText}</div>`;
+      <p class="element-wheel-summary">월령과 지장간 등을 반영한 분포에서 ${elementLabel(strongest)} 비중이 가장 크고 ${elementLabel(weakest)} 비중이 가장 작습니다.</p>
+      ${renderPillarChart(saju)}
+      <p class="card-meta">일간 ${saju.dayMaster.stem}(${elementLabel(saju.dayMaster.element)}) · ${saju.monthCommand.enteredAtLabel} 절입 이후의 ${saju.monthCommand.branch}월 · ${saju.solarMonth.precision}</p>
+      <p class="card-meta">${birthTimingNote(saju.birth.correction)}</p>`;
   }
 
   function renderTags(items) {
@@ -7130,7 +7068,7 @@
       year: "생년",
     };
     const ordered = saju.pillars.slice().reverse();
-    const stemTenGod = (pillar) => tenGodLabels[tenGod(saju.dayStemIndex, pillar.stemIndex)];
+    const stemTenGod = (pillar) => pillar.kind === "day" ? "일간" : tenGodLabels[tenGod(saju.dayStemIndex, pillar.stemIndex)];
     const branchTenGod = (pillar) => {
       const mainHidden = hiddenStems[pillar.branchIndex]?.[0]?.stem ?? pillar.stemIndex;
       return tenGodLabels[tenGod(saju.dayStemIndex, mainHidden)];
@@ -7464,13 +7402,6 @@
     }, 1800), 1200);
   }
 
-  function periodDate(period) {
-    const date = new Date();
-    const offset = { today: 0, tomorrow: 1, week: 3, month: 11 }[period] ?? 0;
-    date.setDate(date.getDate() + offset);
-    return date;
-  }
-
   const wealthTenGodKeys = new Set(["directWealth", "indirectWealth"]);
   const outputTenGodKeys = new Set(["eating", "hurting"]);
   const supportTenGodKeys = new Set(["friend", "rival", "directResource", "indirectResource"]);
@@ -7491,20 +7422,9 @@
   }
 
   function pensionBirthForSaju() {
-    const base = parseBirth();
-    const parsed = parseIsoDateParts(normalizeBirthDateText(pensionBirthDate?.value ?? ""));
-    if (!parsed) return base;
-    return {
-      ...base,
-      year: parsed.year,
-      month: parsed.month,
-      day: parsed.day,
-      correction: {
-        ...base.correction,
-        original: { ...base.correction.original, ...parsed, calendar: "solar", input: parsed, converted: parsed },
-        adjusted: { ...base.correction.adjusted, ...parsed },
-      },
-    };
+    const text = normalizeBirthDateText(pensionBirthDate?.value);
+    const parts = text ? validatedBirthDate(text) : selectedBirthDateParts();
+    return parts && parseBirth(parts);
   }
 
   function tenGodWealthValue(key) {
@@ -7783,167 +7703,60 @@
     container.hidden = false;
   }
 
-  function fortunePeriodMeta(period) {
-    return {
-      today: { label: "오늘의 운세", scope: "오늘" },
-      tomorrow: { label: "내일의 운세", scope: "내일" },
-      week: { label: "이번 주 운세", scope: "이번 주" },
-      month: { label: "이번 달 운세", scope: "이번 달" },
-    }[period] ?? { label: "오늘의 운세", scope: "오늘" };
-  }
+  const tenGodThemes = {
+    friend: ["비견", "내 판단", "다른 사람의 의견을 듣기 전에 내가 원하는 조건을 한 줄로 적어 보세요."],
+    rival: ["겁재", "몫과 경계", "함께하는 일에서는 각자 맡을 부분을 먼저 정해 보세요."],
+    eating: ["식신", "꾸준한 표현", "익숙한 일 하나를 끝까지 마무리해 보세요."],
+    hurting: ["상관", "표현과 개선", "불편했던 점 하나를 구체적인 개선안으로 바꿔 보세요."],
+    indirectWealth: ["편재", "자원의 활용", "새로운 제안이 들어오면 쓸 수 있는 시간과 비용부터 살펴보세요."],
+    directWealth: ["정재", "계획과 관리", "정해 둔 예산과 실제 지출을 한 번 맞춰 보세요."],
+    sevenKillings: ["편관", "부담과 대응", "급한 일과 중요한 일을 구분해 오늘 감당할 범위를 정해 보세요."],
+    directOfficer: ["정관", "역할과 약속", "기한이 있는 약속 하나를 확인해 보세요."],
+    indirectResource: ["편인", "관찰과 재해석", "막힌 문제에 익숙하지 않은 관점을 하나 적용해 보세요."],
+    directResource: ["정인", "배움과 도움", "이미 배운 것을 정리하거나 필요한 도움을 청해 보세요."],
+  };
 
-  function fortuneGrade(score) {
-    if (score >= 86) return "매우 좋음";
-    if (score >= 74) return "좋음";
-    if (score >= 62) return "무난";
-    return "차분";
-  }
-
-  function fortuneMeterClass(score) {
-    if (score >= 86) return "excellent";
-    if (score >= 74) return "good";
-    if (score >= 62) return "steady";
-    return "calm";
-  }
-
-  function buildFortune(saju, period) {
-    const date = periodDate(period);
-    const meta = fortunePeriodMeta(period);
-    const dateKey =
-      period === "month"
-        ? `${date.getFullYear()}-${date.getMonth() + 1}`
-        : period === "week"
-          ? `${date.getFullYear()}-${date.getMonth() + 1}-w${Math.ceil(date.getDate() / 7)}`
-          : `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-    const seed = hashString(
-      [
-        birthDate.value,
-        birthBranch.value,
-        unknownTime.checked,
-        saju.pillarText,
-        interpretationMode.value,
-        period,
-        dateKey,
-      ].join("|"),
-    );
-    const rng = mulberry32(seed);
-    const dayIndex = Math.floor(date.getTime() / 86400000);
-    const dayElement = branches[mod(dayIndex + 8, 12)][1];
-    const primary = saju.favored[0];
-    const secondary = saju.favored[1] ?? primary;
-    const maxUseful = Math.max(...Object.values(saju.usefulScores));
-    const dayFit = saju.usefulScores[dayElement] / maxUseful;
-    const primaryFit = dayElement === primary ? 1 : dayElement === secondary ? 0.82 : 0.58;
-    const wealthFit = dayElement === saju.wealthElement ? 1 : 0.55;
-    const balanceBoost = saju.strength === "balanced" ? 3 : 0;
-    const score = (base, spread, fit) =>
-      Math.round(clamp(base + rng() * spread + fit * 13 + balanceBoost, 38, 96));
-
-    const categories = [
-      {
-        key: "overall",
-        label: "종합운",
-        title: "전체",
-        score: score(56, 21, (dayFit + primaryFit) / 2),
-      },
-      {
-        key: "money",
-        label: "금전운",
-        title: "금전",
-        score: score(54, 22, (dayFit + wealthFit) / 2),
-      },
-      {
-        key: "love",
-        label: "관계운",
-        title: "관계",
-        score: score(52, 23, saju.strength === "weak" ? 0.74 : 0.62),
-      },
-      {
-        key: "work",
-        label: "일/학업운",
-        title: "일",
-        score: score(53, 22, dayElement === saju.officerElement ? 0.9 : dayFit),
-      },
-      {
-        key: "health",
-        label: "건강운",
-        title: "건강",
-        score: score(55, 19, primaryFit),
-      },
-    ];
-
-    const best = categories.slice().sort((a, b) => b.score - a.score)[0];
-    const careful = categories.slice().sort((a, b) => a.score - b.score)[0];
-    const color = luckyCatalog[primary].colors[0];
-    const item = luckyCatalog[primary].item.split(",")[0];
-    const tone =
-      best.score >= 86
-        ? "기세가 붙는 흐름"
-        : best.score >= 74
-          ? "부담 없이 풀리는 흐름"
-          : best.score >= 62
-            ? "차분히 고르면 무난한 흐름"
-            : "속도를 줄일수록 좋은 흐름";
-    const lottoTip =
-      Number(sajuWeight.value) === 0
-        ? "번호는 사주보다 과거 당첨분포를 먼저 보고 고르는 편이 좋습니다."
-        : "사주 반영은 자동 세팅을 참고하되, 최종 선택은 당첨분포에 가까운 후보를 우선하세요.";
-
-    return {
-      ...meta,
-      date,
-      dayElement,
-      primary,
-      secondary,
-      categories,
-      best,
-      careful,
-      color,
-      item,
-      tone,
-      lottoTip,
-    };
+  function fortuneEntries(saju, period, now = new Date()) {
+    const today = kstPartsFromUtc(now);
+    const dayStart = localTimestamp(today.year, today.month, today.day);
+    const entries = [];
+    function add(kind, time, since) {
+      const date = new Date(time);
+      const parts = { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(),
+        hour: date.getUTCHours(), minute: date.getUTCMinutes() };
+      const pillar = pillarForDateParts(kind, parts);
+      const key = tenGod(saju.dayStemIndex, pillar.stemIndex);
+      entries.push({ date: isoFromParts(parts.year, parts.month, parts.day), since, kind, pillar, theme: tenGodThemes[key] });
+    }
+    if (period === "month") {
+      const first = localTimestamp(today.year, today.month, 1);
+      const end = localTimestamp(today.year, today.month + 1, 1);
+      add("month", first, "1일 00:00부터");
+      for (const term of solarTermBoundariesAround(today.year)) {
+        if (term.localTs > first && term.localTs < end) add("month", term.localTs, formatSolarTerm(term) + "부터");
+      }
+    } else if (period === "week") {
+      const monday = dayStart - mod(new Date(dayStart).getUTCDay() - 1, 7) * 86400000;
+      for (let day = 0; day < 7; day += 1) add("day", monday + day * 86400000);
+    } else {
+      add("day", dayStart + (period === "tomorrow" ? 86400000 : 0));
+    }
+    return entries;
   }
 
   function renderFortunePanel(saju) {
     if (!dailyFortune) return;
-    const fortune = buildFortune(saju, activeFortunePeriod);
-    const scoreCards = fortune.categories
-      .map((category) => {
-        const width = Math.max(12, category.score);
-        return `
-          <article class="fortune-score ${fortuneMeterClass(category.score)}">
-            <div class="fortune-symbol">${category.title}</div>
-            <strong>${fortuneGrade(category.score)}</strong>
-            <span>${category.label}</span>
-            <div class="fortune-meter">
-              <i style="width:${width}%"></i>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
-
+    const entries = fortuneEntries(saju, activeFortunePeriod);
+    const dayMaster = saju.dayMaster;
     dailyFortune.innerHTML = `
-      <div class="fortune-score-grid">${scoreCards}</div>
-      <article class="fortune-reading-card">
-        <div>
-          <span class="store-badge">${formatDay(fortune.date)} · ${elementLabel(
-            fortune.dayElement,
-          )} 기운</span>
-          <h3>${fortune.label}은 ${fortune.tone}입니다</h3>
-        </div>
-        <p>${fortune.scope}은 ${fortune.best.label}이 가장 선명하고, ${fortune.careful.label}은 서두르지 않는 편이 좋습니다. ${elementLabel(
-          fortune.primary,
-        )} 보완 기운을 가볍게 챙기면 마음이 정리되고, 금전 판단은 감보다 미리 정한 기준을 따르는 쪽이 안정적입니다.</p>
-        <p>${fortune.lottoTip} 추천 5장은 분포 중심 후보를 먼저 보고, 사주 게이지를 올린 경우에도 마음에 드는 후보를 고르는 정도로 쓰면 좋아요.</p>
-        <div class="store-tags">
-          <span>행운색 ${fortune.color}</span>
-          <span>가벼운 소품 ${fortune.item}</span>
-          <span>주의 ${fortune.careful.label}</span>
-        </div>
-      </article>
-    `;
+      <p class="helper-text">내 일간 ${dayMaster.stem}(${elementLabel(dayMaster.element)})과
+        ${activeFortunePeriod === "month" ? "절기에 따른 월간" : "해당 날짜의 일간"}의 관계를 십성으로 읽습니다. 한국 시각 기준입니다.</p>
+      ${entries.map(({ date, since, kind, pillar, theme }) => `
+        <article class="fortune-reading-card">
+          <span class="store-badge">${since || date} · ${pillar.name} ${kind === "month" ? "월주" : "일진"}</span>
+          <h3>${theme[0]} · ${theme[1]}</h3>
+          <p>${dayMaster.stem} 일간에서 ${pillar.stemName}(${elementLabel(pillar.stemElement)})을 보면 ${theme[0]}에 해당합니다. ${theme[2]}</p>
+        </article>`).join("")}`;
   }
 
   function renderPurchaseReading(saju) {
@@ -8280,7 +8093,7 @@
   }
 
   function renderFirstPaintPanels() {
-    if (!draws.length) return;
+    if (!draws.length || !validateBirthInput()) return;
     updateTimeCorrectionPreview();
     renderFastPersonalPanels(buildSajuProfile());
   }
@@ -8330,8 +8143,7 @@
       return;
     }
 
-    clampBirthDateInput();
-    updateBirthCalendarPreview();
+    if (!validateBirthInput()) return;
     updateTimeCorrectionPreview();
     const selectedWindow = currentWindowInfo(draws.length);
     const stats = buildStats(selectedWindow.size);
@@ -8522,6 +8334,7 @@
   }
 
   function applyAutoSajuSettings() {
+    if (!selectedBirthDateParts() || !computeBirthCorrection().validClock) return null;
     const setting = buildFastAutoSajuSetting();
     if (!setting) {
       if (autoSajuStatus) {
@@ -8652,13 +8465,17 @@
     refresh();
   }
 
+  function syncBirthTimeControls() {
+    birthTime.disabled = unknownTime.checked;
+    birthBranch.disabled = unknownTime.checked || Boolean(birthTime.value);
+  }
+
   function init() {
     setupHelpButtons();
     registerServiceWorker();
     restoreProfile();
     restorePensionProfile();
-    clampBirthDateInput();
-    updateBirthCalendarPreview();
+    syncBirthTimeControls();
     renderStaticSummary();
     renderFirstPaintPanels();
     drawSelect?.addEventListener("change", () => renderDrawResult());
@@ -8668,8 +8485,7 @@
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       window.clearTimeout(lottoState.refreshTimer);
-      if (!clampBirthDateInput()) {
-        birthDate.setCustomValidity("생년월일을 1998-08-27처럼 입력해주세요.");
+      if (!validateBirthInput()) {
         birthDate.reportValidity();
         return;
       }
@@ -8706,6 +8522,7 @@
 
     pensionBirthDate?.addEventListener("input", () => {
       pensionBirthDate.value = normalizeBirthDateText(pensionBirthDate.value);
+      pensionBirthDate.setCustomValidity("");
     });
 
     pensionBirthDate?.addEventListener("blur", () => {
@@ -8738,7 +8555,6 @@
 
     for (const control of [
       recentWindow,
-      birthCalendar,
       birthGender,
       birthBranch,
       birthPlace,
@@ -8747,7 +8563,6 @@
       setCount,
       minScore,
       topOnly,
-      unknownTime,
       interpretationMode,
       walkRange,
       candidatePoolSize,
@@ -8762,47 +8577,17 @@
       });
     }
 
-    birthDate.addEventListener("input", () => {
-      window.clearTimeout(lottoState.refreshTimer);
-      birthDate.setCustomValidity("");
-    });
-
-    birthDate.addEventListener("change", () => {
-      if (clampBirthDateInput()) {
-        birthDate.dataset.previousValue = birthDate.value;
-        updateBirthCalendarPreview();
+    function updateBirthControls() {
+      syncBirthTimeControls();
+      if (validateBirthInput()) {
         saveProfile();
-        scheduleRefresh({}, 320);
+        scheduleRefresh({}, 120);
       }
-    });
-
-    birthDate.addEventListener("focus", () => {
-      window.clearTimeout(lottoState.refreshTimer);
-      birthDate.dataset.previousValue = birthDate.value || birthDate.dataset.previousValue || "1990-01-01";
-      birthDate.value = "";
-      birthDate.setCustomValidity("");
-    });
-
-    birthDate.addEventListener("blur", () => {
-      if (!birthDate.value.trim()) {
-        birthDate.value = birthDate.dataset.previousValue || "1990-01-01";
-        birthDate.setCustomValidity("");
-        return;
-      }
-
-      if (clampBirthDateInput()) {
-        birthDate.dataset.previousValue = birthDate.value;
-        updateBirthCalendarPreview();
-        saveProfile();
-        scheduleRefresh({}, 320);
-      }
-    });
-
-    unknownTime.addEventListener("change", () => {
-      birthBranch.disabled = unknownTime.checked;
-      saveProfile();
-      scheduleRefresh();
-    });
+    }
+    for (const input of [birthDate, birthCalendar, birthTime, unknownTime]) {
+      input.addEventListener("input", updateBirthControls);
+      input.addEventListener("change", updateBirthControls);
+    }
 
     sajuWeight.addEventListener("input", () => syncSajuWeight(sajuWeight.value));
     sajuWeightNumber.addEventListener("input", () => syncSajuWeight(sajuWeightNumber.value));
