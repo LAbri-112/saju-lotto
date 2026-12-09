@@ -1,22 +1,22 @@
-const CACHE_NAME = "saju-lotto-v97";
+const CACHE_NAME = "saju-lotto-v98";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=feedback-v97",
-  "./app.js?v=feedback-v97",
-  "./data/top-two.js?v=feedback-v97",
+  "./styles.css?v=feedback-v98",
+  "./app.js?v=feedback-v98",
+  "./data/top-two.js?v=feedback-v98",
   "./manifest.webmanifest",
   "./assets/icon.svg",
-  "./data/lotto-results.js?v=feedback-v97",
-  "./data/pension-results.js?v=feedback-v97",
-  "./data/lotto-recall-profile.js?v=feedback-v97",
-  "./data/korean-lunar-years.js?v=feedback-v97",
-  "./data/solar-terms.js?v=feedback-v97",
-  "./data/saju-classical-sources.js?v=feedback-v97",
-  "./data/saju-expert-rules.js?v=feedback-v97",
-  "./data/saju-expert-cases.js?v=feedback-v97",
-  "./data/saju-eval-cases.js?v=feedback-v97",
-  "./data/saju-lotto-bridge-rules.js?v=feedback-v97"
+  "./data/lotto-results.js?v=feedback-v98",
+  "./data/pension-results.js?v=feedback-v98",
+  "./data/lotto-recall-profile.js?v=feedback-v98",
+  "./data/korean-lunar-years.js?v=feedback-v98",
+  "./data/solar-terms.js?v=feedback-v98",
+  "./data/saju-classical-sources.js?v=feedback-v98",
+  "./data/saju-expert-rules.js?v=feedback-v98",
+  "./data/saju-expert-cases.js?v=feedback-v98",
+  "./data/saju-eval-cases.js?v=feedback-v98",
+  "./data/saju-lotto-bridge-rules.js?v=feedback-v98"
 ];
 
 self.addEventListener("install", (event) => {
