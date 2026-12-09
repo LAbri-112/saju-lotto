@@ -687,8 +687,6 @@
   const recentWindow = document.querySelector("#recentWindow");
   const candidatePoolSize = document.querySelector("#candidatePoolSize");
   const sajuWeight = document.querySelector("#sajuWeight");
-  const sajuWeightNumber = document.querySelector("#sajuWeightNumber");
-  const sajuWeightOut = document.querySelector("#sajuWeightOut");
   const setCount = document.querySelector("#setCount");
   const minScore = document.querySelector("#minScore");
   const topOnly = document.querySelector("#topOnly");
@@ -697,16 +695,11 @@
   const walkRange = document.querySelector("#walkRange");
   const locationStatus = document.querySelector("#locationStatus");
   const helpPopover = document.querySelector("#helpPopover");
-  const sajuMinus = document.querySelector("#sajuMinus");
-  const sajuPlus = document.querySelector("#sajuPlus");
   const dailyFortune = document.querySelector("#dailyFortune");
   const fortuneTabs = document.querySelectorAll(".fortune-tab");
   const latestDrawResult = document.querySelector("#latestDrawResult");
   const drawSelect = document.querySelector("#drawSelect");
   const candidateStats = document.querySelector("#candidateStats");
-  const shuffleCandidates = document.querySelector("#shuffleCandidates");
-  const lottoWealthMoment = document.querySelector("#lottoWealthMoment");
-  const autoSajuStatus = document.querySelector("#autoSajuStatus");
   const gameTabs = document.querySelectorAll(".game-tab");
   const lottoWorkspace = document.querySelector("#lottoWorkspace");
   const pensionWorkspace = document.querySelector("#pensionWorkspace");
@@ -727,13 +720,10 @@
     lastResult: null,
     active: true,
     refreshTimer: null,
-    deferredPortfolioTimer: null,
-    startupAutoTimer: null,
     portfolioComputeTimer: null,
     previousAuditTimer: null,
     learningProfileCache: new Map(),
     personalPortfolioCache: new Map(),
-    recommendationResultCache: new Map(),
     replayCandidateCache: new Map(),
   };
   const pensionState = {
@@ -1258,18 +1248,6 @@
       timeCorrection?.checked,
       midnightRule?.value,
       mode,
-    ].join("|");
-  }
-
-  function recommendationCacheKey() {
-    return [
-      "statistical-recommendation-v1",
-      dataset.latestDraw,
-      dataset.latestDate,
-      recentWindow.value,
-      candidatePoolSize?.value ?? "auto",
-      topOnly.checked,
-      setCount.value,
     ].join("|");
   }
 
@@ -4699,6 +4677,78 @@
     return baselineSelection.length === target ? baselineSelection : modelSelection;
   }
 
+  function nextLottoTarget(latest, now = new Date()) {
+    const week = 7 * 86400000;
+    const latestCutoff = Date.parse(latest.date + "T20:00:00+09:00");
+    const weeks = Math.max(1, Math.floor((now.getTime() - latestCutoff) / week) + 1);
+    const day = Date.parse(latest.date + "T00:00:00Z") + weeks * week;
+    return { round: latest.draw + weeks, date: new Date(day).toISOString().slice(0, 10) };
+  }
+
+  function buildTopTwoRecommendation(baseSaju, sourceDraws, windowSize, count, drawDate) {
+    const parts = { ...parseIsoDateParts(drawDate), hour: 20, minute: 35 };
+    const age = ageFromBirth(baseSaju.birth, new Date(drawDate + "T20:35:00+09:00"));
+    const luck = baseSaju.majorLuck;
+    const cycle = luck.provisional
+      ? null
+      : luck.cycles.find((item) => item.startAge <= age && age < item.endAge) ?? null;
+    const target = {
+      date: drawDate,
+      year: pillarForDateParts("year", parts),
+      month: pillarForDateParts("month", parts),
+      day: pillarForDateParts("day", parts),
+      cycle,
+    };
+    const flow = Object.fromEntries(elementKeys.map((key) => [key, 0]));
+    for (const pillar of [target.year, target.month, target.day, cycle?.pillar]) {
+      flowBoost(flow, pillar, 1);
+    }
+    const elements = Array.from({ length: 46 }, (_, n) => n ? numberElementBlend(n) : null);
+    function elementFit(weights) {
+      return normalizeMap(elements.map((blend) => blend &&
+        elementKeys.reduce((sum, key) => sum + blend[key] * weights[key], 0)));
+    }
+    const natalFit = elementFit(baseSaju.usefulScores);
+    const drawFit = elementFit(flow);
+
+    // A top-two ticket is a subset of the six main balls plus the bonus.
+    // Count all seven alike, and never use the target result in its own selection.
+    const prior = sourceDraws.filter((draw) => draw.date < drawDate);
+    const history = windowSize === "all" ? prior : prior.slice(-windowSize);
+    const midpoint = Math.floor(history.length / 2);
+    const newerSize = history.length - midpoint;
+    const hits = Array(46).fill(0);
+    const olderHits = Array(46).fill(0);
+    history.forEach((draw, index) => {
+      for (const n of [...draw.numbers, draw.bonus]) {
+        hits[n] += 1;
+        if (index < midpoint) olderHits[n] += 1;
+      }
+    });
+    const trend = hits.map((total, n) => midpoint
+      ? (total - olderHits[n]) / newerSize - olderHits[n] / midpoint
+      : 0);
+    const frequencyFit = normalizeMap(hits);
+    const trendFit = normalizeMap(trend);
+    const scores = elements.map((_, n) => {
+      if (!n) return null;
+      const sajuScore = (natalFit[n] + drawFit[n]) / 2;
+      const statScore = (frequencyFit[n] + trendFit[n]) / 2;
+      return {
+        number: n, hits: hits[n], trend: trend[n],
+        sajuScore, statScore, score: (sajuScore + statScore) / 2,
+      };
+    });
+
+    return {
+      ...window.LOTTO_TOP_TWO.select(scores, count),
+      scores,
+      target,
+      windowSize,
+      history: { count: history.length, firstRound: history[0]?.draw, lastRound: history.at(-1)?.draw },
+    };
+  }
+
   function generateRecommendations(stats, scores, saju, learningProfile = null) {
     lottoState.generation += 1;
     const poolBudget = resolveCandidatePoolBudget();
@@ -5822,119 +5872,52 @@
     return `<b class="audit-ball ${rangeClass(number)}">${number}</b>`;
   }
 
-  function pickRandomCandidates(pool, target, seedSalt = lottoState.generation) {
-    const candidates = [...pool];
-    const rng = mulberry32(hashString(`${Date.now()}-${seedSalt}-${Math.random()}`));
-    const picked = [];
+  function renderRecommendations(result) {
+    const { items, coveredDrawSets, totalDrawSets, maxOverlap, target, history } = result;
+    const historyLabel = history.count
+      ? `제${formatNumber(history.lastRound)}회까지의 추첨 결과 반영`
+      : "반영할 추첨 기록 없음";
+    document.querySelector("#scoreSummary").textContent =
+      `제${formatNumber(target.round)}회 · ${target.date} 추첨 · ${historyLabel}`;
 
-    while (candidates.length && picked.length < target) {
-      const index = Math.floor(rng() * candidates.length);
-      picked.push(candidates.splice(index, 1)[0]);
+    let divisor = totalDrawSets;
+    let remainder = coveredDrawSets;
+    while (remainder) {
+      [divisor, remainder] = [remainder, divisor % remainder];
     }
-
-    return picked;
-  }
-
-  function renderCandidateStats(result) {
-    if (!candidateStats) return;
-    const meta = result.candidatePoolMeta ?? {};
-    const mode = result.displayMode === "random"
-      ? "후보 랜덤 배치"
-      : meta.coverageStrategy === "disjoint-five"
-        ? "5장 무중복"
-      : finalPortfolioModelIsValidated()
-        ? "검증 랭킹"
-        : "3·4개 포착 최적화";
-    const shown = result.displayMode === "random"
-      ? Math.min(Number(setCount.value) || 5, result.pool?.length ?? 0)
-      : result.selectedCount;
+    const fraction = `${formatNumber(coveredDrawSets / divisor)} / ${formatNumber(totalDrawSets / divisor)}`;
+    const percent = (100 * coveredDrawSets / totalDrawSets).toFixed(6);
     candidateStats.innerHTML = `
       <div class="candidate-hero-stat">
-        <span>이번 최종 추천</span>
-        <strong>${formatNumber(shown)}장</strong>
-        <em>결과 검증도 이 ${formatNumber(shown)}장만 기준으로 봅니다</em>
+        <span>한 게임 이상 1·2등에 들 확률</span>
+        <strong>${fraction}</strong>
+        <em>한 회차 기준 약 ${percent}%</em>
       </div>
       <div class="candidate-stat-card">
-        <span>사용 번호</span>
-        <strong>${formatNumber(meta.uniqueNumbers ?? 0)}개</strong>
-        <em>${formatNumber(shown * 6)}칸 배치</em>
+        <span>선택한 게임</span>
+        <strong>${items.length}게임</strong>
       </div>
       <div class="candidate-stat-card">
-        <span>서로 다른 3개 묶음</span>
-        <strong>${formatNumber(meta.uniqueTriples ?? 0)} / ${formatNumber(meta.maxTriples ?? 0)}</strong>
-        <em>3개 포착 범위</em>
+        <span>1·2등에 드는 경우</span>
+        <strong>${formatNumber(coveredDrawSets)}가지</strong>
+        <em>게임당 39가지</em>
       </div>
       <div class="candidate-stat-card">
-        <span>서로 다른 4개 묶음</span>
-        <strong>${formatNumber(meta.uniqueQuadruples ?? 0)} / ${formatNumber(meta.maxQuadruples ?? 0)}</strong>
-        <em>4개 포착 범위</em>
+        <span>전체 추첨 경우</span>
+        <strong>${formatNumber(totalDrawSets)}가지</strong>
+        <em>본번호와 보너스를 합친 7개 번호 집합</em>
       </div>
       <div class="candidate-stat-card">
-        <span>최종 추천 방식</span>
-        <strong>${mode}</strong>
-        <em>장끼리 최대 ${formatNumber(meta.maxPairOverlap ?? 0)}개 중복</em>
-      </div>
-    `;
-  }
+        <span>두 게임이 공유하는 번호</span>
+        <strong>${items.length > 1 ? `최대 ${maxOverlap}개` : "비교 대상 없음"}</strong>
+        <em>${items.length > 1 ? "4개 이하면 1·2등 당첨 경우가 겹치지 않습니다." : "한 게임을 선택했습니다."}</em>
+      </div>`;
 
-  function renderRecommendations(result, options = {}) {
-    const container = document.querySelector("#recommendations");
-    const target = clamp(Number(setCount.value) || 5, 1, 10);
-    const randomized = options.randomize && result.pool?.length;
-    const items = randomized ? pickRandomCandidates(result.pool, target) : result.items ?? result;
-    result.displayMode = randomized ? "random" : "best";
-    renderCandidateStats(result);
-    renderWealthMoment(lottoWealthMoment, result.wealthMoment, "lotto");
-    if (shuffleCandidates) {
-      shuffleCandidates.disabled = !result.pool?.length;
-      shuffleCandidates.textContent = randomized ? "다른 후보 랜덤 배치" : "후보 랜덤 배치";
-    }
-
-    if (!items.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          자동 선별 기준에 맞는 조합이 부족합니다.
-          추천 세트를 줄이거나 다시 생성해보세요.
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = items
-      .map((item, index) => {
-        const balls = item.numbers.map(renderBall).join("");
-        const reasonLine = (item.reasons ?? [])
-          .map((reason) => `<span>${reason}</span>`)
-          .join("");
-        const bucketLine = (item.sourceBuckets ?? [])
-          .slice(0, 4)
-          .map((bucket) => `<span>${bucketReasonShortLabel(bucket)}</span>`)
-          .join("");
-        return `
-          <article class="recommendation-card">
-            <div class="card-head">
-              <div>
-                <strong>${index + 1}번 조합</strong>
-                <div class="card-meta">${item.meta.band}</div>
-              </div>
-              <span class="score-pill">${item.meta.score}</span>
-            </div>
-            <div class="ball-line">${balls}</div>
-            ${reasonLine ? `<div class="recommendation-reasons">${reasonLine}</div>` : ""}
-            <div class="card-stats">
-              <span class="chip">합 ${item.meta.sum}</span>
-              <span class="chip">홀 ${item.meta.odd} / 짝 ${item.meta.even}</span>
-              <span class="chip">저 ${item.meta.low} / 고 ${item.meta.high}</span>
-              <span class="chip">오행 ${item.meta.favoredCount}</span>
-              <span class="chip">분포적합 ${item.meta.distributionScore}</span>
-              <span class="chip">품질관문 ${item.meta.gateScore}</span>
-              <span class="chip" title="직전 회차 당첨번호와 겹치는 개수입니다.">최근중복 ${item.meta.repeatLatest}</span>
-            </div>
-            ${bucketLine ? `<div class="source-buckets">${bucketLine}</div>` : ""}
-          </article>
-        `;
-      })
-      .join("");
+    document.querySelector("#recommendations").innerHTML = items.map((item, index) => `
+      <article class="recommendation-card">
+        <div class="card-head"><strong>${index + 1}번 게임</strong></div>
+        <div class="ball-line">${item.numbers.map(renderBall).join("")}</div>
+      </article>`).join("");
   }
 
   const recommendationHistoryKey = "saju-lotto-recommendation-history-v1";
@@ -7275,7 +7258,7 @@
       },
       {
         title: "로또 추천에 반영된 부분",
-        body: `파란 수동 5게임은 모든 사용자에게 같은 통계 기준으로 고릅니다. 사주는 ${modeLabel}을 포함한 명리 판단을 빨간 자동 구매 날짜·시간에만 사용하며 번호 순위에는 섞지 않습니다.`,
+        body: `${modeLabel}으로 살핀 원국과 목표 추첨일의 간지를 최근 번호 흐름과 함께 반영합니다. 선택한 게임끼리 1·2등 당첨 경우가 겹치지 않는 범위에서 번호를 고릅니다.`,
       },
       {
         title: "주의 문구",
@@ -7306,42 +7289,33 @@
     `;
   }
 
-  function renderMappingReading(saju) {
-    const useful = elementKeys
-      .slice()
-      .sort((a, b) => saju.usefulScores[b] - saju.usefulScores[a])
-      .map((key) => `${elementLabel(key)} 기운`);
-    const modeText = {
-      balance: "부족한 기운을 채우고 너무 강한 기운은 누그러뜨리는 방식입니다.",
-      wealth: "금전 판단과 결제 흐름에 해당하는 재성 기운을 조금 더 살리는 방식입니다.",
-      climate: "태어난 계절의 차갑고 뜨거운 느낌을 맞추는 방식입니다.",
-    }[interpretationMode.value];
-    const primaryNumbers = sajuNumberHints(saju, 6);
-    const subNumbers = sajuNumberHints(
-      { ...saju, usefulScores: Object.fromEntries(elementKeys.map((key) => [key, key === saju.wealthElement ? 2 : 0.5])) },
-      6,
-    );
-
+  function renderMappingReading(saju, result) {
+    const { target, scores, history } = result;
+    const ranked = scores.slice(1)
+      .sort((a, b) => b.sajuScore - a.sajuScore || a.number - b.number)
+      .slice(0, 6)
+      .map((entry) => entry.number);
+    const cycle = target.cycle ? ` · 대운 ${target.cycle.pillar.name}` : "";
+    const favored = saju.favored.map(elementLabel).join("·");
     document.querySelector("#mappingReading").innerHTML = `
       <div class="reading-row">
-        <span>해석</span>
-        <p>${modeText}</p>
+        <span>내 사주</span>
+        <p>일간 ${saju.dayMaster.stem}(${elementLabel(saju.dayMaster.element)}) · 보완 오행 ${favored}</p>
       </div>
       <div class="reading-row">
-        <span>번호 방향</span>
-        ${renderTags(useful)}
+        <span>추첨일 간지</span>
+        <p>연 ${target.year.name} · 월 ${target.month.name} · 일 ${target.day.name}${cycle}</p>
       </div>
       <div class="reading-row">
-        <span>추천 번호감</span>
-        <p>사주 보정만 놓고 보면 아래 번호들이 잘 맞는 쪽입니다. 실제 추천은 여기에 당첨번호 분포를 다시 섞어서 만듭니다.</p>
-        ${renderMiniBalls(primaryNumbers)}
+        <span>내 사주와 어울리는 번호</span>
+        <p>원국의 오행과 추첨일 기운을 함께 반영한 사주 점수 상위 6개입니다.</p>
+        ${renderMiniBalls(ranked)}
       </div>
       <div class="reading-row">
-        <span>금전운 번호</span>
-        <p>재성 흐름만 따로 보면 이런 번호들이 돈과 결제 테마에 가깝게 읽힙니다.</p>
-        ${renderMiniBalls(subNumbers)}
-      </div>
-    `;
+        <span>조합 선택 기준</span>
+        <p>1·2등 당첨 경우가 서로 겹치지 않는 범위에서 사주와 번호 흐름을 같은 비중으로 반영합니다.
+          ${history.count ? "번호 흐름은 본번호·보너스번호가 나온 빈도와 기간 전·후반의 출현율 변화를 봅니다." : "추첨 기록이 없어 이번에는 사주가 번호 선택을 결정합니다."}</p>
+      </div>`;
   }
 
   function renderPreviousDrawAudit() {
@@ -7875,52 +7849,35 @@
     }).join("");
   }
 
-  function renderHotCold(stats, scores) {
-    const ranked = scores
-      .slice(1)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.number);
-    const cold = scores
-      .slice(1)
-      .sort((a, b) => {
-        const gapA = latest.draw - stats.lastSeen[a.number];
-        const gapB = latest.draw - stats.lastSeen[b.number];
-        return gapB - gapA || a.score - b.score;
-      })
-      .map((item) => item.number);
-
-    document.querySelector("#hotList").innerHTML = ranked
-      .slice(0, 6)
-      .map((number, index) => renderHotColdItem(number, index, "hot", stats))
-      .join("");
-
-    document.querySelector("#coldList").innerHTML = cold
-      .slice(0, 6)
-      .map((number, index) => renderHotColdItem(number, index, "cold", stats))
-      .join("");
-
-    renderPatternReport(stats);
-  }
-
-  function renderHotColdItem(number, index, type, stats) {
-    const total = stats.frequency[number] || 0;
-    const recent = stats.recentFrequency[number] || 0;
-    const gap = latest.draw - stats.lastSeen[number];
-    const isHot = type === "hot";
-    const detail = isHot
-      ? `최근 ${recent}회 · 전체 ${total}회`
-      : `${gap}회 미출현 · 전체 ${total}회`;
-
-    return `
-      <li class="hot-cold-item ${isHot ? "is-hot" : "is-cold"}" title="${number}번 · ${detail}">
-        <span class="hot-cold-rank">${index + 1}</span>
-        <span class="hot-cold-ball">${renderBall(number)}</span>
-        <span class="hot-cold-copy">
-          <strong>${number}번</strong>
-          <span>${detail}</span>
-        </span>
-      </li>
-    `;
+  function renderHotCold(result) {
+    const { history, scores } = result;
+    const hot = document.querySelector("#hotList");
+    const cold = document.querySelector("#coldList");
+    const caption = document.querySelector("#hotColdCaption");
+    if (!history.count) {
+      caption.textContent = "선택한 기간에 집계할 추첨 기록이 없습니다.";
+      hot.replaceChildren();
+      cold.replaceChildren();
+      return;
+    }
+    caption.textContent = `제${formatNumber(history.firstRound)}~${formatNumber(history.lastRound)}회 · ${formatNumber(history.count)}회 집계 · 출현 횟수가 같으면 번호순`;
+    for (const [list, direction, style] of [[hot, -1, "hot"], [cold, 1, "cold"]]) {
+      list.innerHTML = scores.slice(1)
+        .sort((a, b) => direction * (a.hits - b.hits) || a.number - b.number)
+        .slice(0, 6)
+        .map((entry, index) => {
+          const trend = 100 * entry.trend;
+          const change = history.count >= 2
+            ? ` · 전반 대비 ${trend > 0 ? "+" : ""}${trend.toFixed(1)}%p`
+            : "";
+          return `
+            <li class="hot-cold-item is-${style}">
+              <span class="hot-cold-rank">${index + 1}</span>
+              <span class="hot-cold-ball">${renderBall(entry.number)}</span>
+              <span class="hot-cold-copy"><strong>${entry.number}번</strong><span>${entry.hits}회 출현${change}</span></span>
+            </li>`;
+        }).join("");
+    }
   }
 
   function renderPatternReport(stats) {
@@ -8092,108 +8049,24 @@
     renderLuckyKit(saju);
   }
 
-  function renderFirstPaintPanels() {
-    if (!draws.length || !validateBirthInput()) return;
-    updateTimeCorrectionPreview();
-    renderFastPersonalPanels(buildSajuProfile());
-  }
-
-  function renderRecommendationWarmup() {
-    if (lottoState.lastResult) return;
-    const target = clamp(Number(setCount.value) || 5, 1, 10);
-    const summary = document.querySelector("#scoreSummary");
-    const container = document.querySelector("#recommendations");
-
-    if (summary) {
-      summary.textContent = "통계 기반 수동 추천을 준비하고 있습니다.";
-    }
-
-    if (candidateStats) {
-      candidateStats.innerHTML = `
-        <div class="candidate-hero-stat">
-          <span>추천 준비</span>
-          <strong>잠시만요</strong>
-          <em>당첨번호 분포와 최근 흐름을 계산하는 중입니다</em>
-        </div>
-      `;
-    }
-
-    if (container) {
-      container.innerHTML = Array.from({ length: target }, (_, index) => `
-        <article class="recommendation-card is-loading">
-          <div class="card-head">
-            <div>
-              <strong>${index + 1}번 조합</strong>
-              <div class="card-meta">계산 대기</div>
-            </div>
-            <span class="score-pill">...</span>
-          </div>
-          <div class="ball-line">
-            ${Array.from({ length: 6 }, () => '<span class="ball is-placeholder"></span>').join("")}
-          </div>
-        </article>
-      `).join("");
-    }
-  }
-
-  function refresh(options = {}) {
+  function refresh() {
     if (!draws.length) {
-      document.querySelector("#scoreSummary").textContent =
-        "당첨 번호 데이터를 찾지 못했습니다.";
+      document.querySelector("#scoreSummary").textContent = "당첨 번호 데이터를 찾지 못했습니다.";
       return;
     }
-
     if (!validateBirthInput()) return;
     updateTimeCorrectionPreview();
-    const selectedWindow = currentWindowInfo(draws.length);
-    const stats = buildStats(selectedWindow.size);
-    const baseSaju = buildSajuProfile();
-    const wealthMoment = buildWeeklyWealthMoment(baseSaju, "lotto");
-    const statisticalContext = buildStatisticalScoringContext(baseSaju);
-    renderFastPersonalPanels(baseSaju);
-    const learningProfile = getCachedLearningProfile();
-    const scores = buildNumberScores(stats, statisticalContext, 0);
-    const resultKey = recommendationCacheKey();
-    const result = options.forceNew
-      ? generateRecommendations(stats, scores, statisticalContext, learningProfile)
-      : boundedCacheGet(
-          lottoState.recommendationResultCache,
-          resultKey,
-          () => generateRecommendations(stats, scores, statisticalContext, learningProfile),
-          8,
-        );
-    if (options.forceNew) {
-      lottoState.recommendationResultCache.set(resultKey, result);
-      while (lottoState.recommendationResultCache.size > 8) {
-        lottoState.recommendationResultCache.delete(lottoState.recommendationResultCache.keys().next().value);
-      }
-    }
-    sajuWeightOut.textContent = "0%";
-    document.querySelector("#scoreSummary").textContent =
-      `통계 전용 · ${selectedWindow.label} · 사주 미반영 · 핵심 후보망 ${formatNumber(result.filteredCount)}개`;
-
-    result.wealthMoment = wealthMoment;
+    const saju = buildSajuProfile();
+    const target = nextLottoTarget(draws.at(-1));
+    const count = clamp(Math.trunc(Number(setCount.value)) || 5, 1, 10);
+    const result = buildTopTwoRecommendation(saju, draws, currentWindowInfo().size, count, target.date);
+    result.target.round = target.round;
     lottoState.lastResult = result;
+    renderFastPersonalPanels(saju);
+    renderElementBars(saju);
+    renderMappingReading(saju, result);
+    renderHotCold(result);
     renderRecommendations(result);
-    document.querySelector("#recommendations")?.classList.toggle("statistical-best-five", result.items.length >= 5);
-    renderRecommendationAudit(learningProfile);
-    if (options.skipPortfolio) {
-      const auditContainer = document.querySelector("#candidateAuditSummary");
-      if (auditContainer) {
-        auditContainer.innerHTML = `
-          <div class="candidate-audit-empty">
-            <strong>통계 복기 계산 준비 중</strong>
-            <p>첫 화면을 먼저 띄운 뒤, 과거 회차의 당첨 분포와 최근 흐름을 다시 계산합니다.</p>
-          </div>
-        `;
-      }
-    } else {
-      renderCandidateAuditSummary(stats, baseSaju);
-    }
-    renderElementBars(baseSaju);
-    renderMappingReading(baseSaju);
-    renderPreviousDrawAudit();
-    renderHotCold(stats, scores);
   }
 
   function hideHelp() {
@@ -8290,110 +8163,12 @@
     }
   }
 
-  function autoSajuSettingLabel(setting) {
-    if (!setting) return "";
-    return `${modeName(setting.mode)} · 사주 ${setting.weight}% · ${settingWindowLabel(setting)}`;
-  }
-
-  function buildFastAutoSajuSetting() {
-    const baseSaju = buildSajuProfile(interpretationMode?.value ?? "balance");
-    const walkForwardPolicy = recallProfile?.walkForwardPolicy ?? null;
-    const practicalRecommendation = walkForwardPolicy?.practicalRecommendation ?? null;
-    const scoreValues = Object.values(baseSaju.usefulScores ?? {});
-    const maxScore = Math.max(...scoreValues, 1);
-    const minScore = Math.min(...scoreValues, 0);
-    const spread = clamp((maxScore - minScore) / Math.max(1, maxScore), 0, 1);
-    const topWindow =
-      walkForwardPolicy?.recommendedWindow ??
-      recallProfile?.frontierHitWindowCounts?.[0]?.window ??
-      recallProfile?.bestWindowCounts?.[0]?.window ??
-      recentWindow?.value ??
-      "50";
-    const windowInfo = windowOptionInfo(topWindow, draws.length);
-    const mode =
-      baseSaju.strength === "strong"
-        ? "wealth"
-        : baseSaju.climateElement
-          ? "climate"
-          : "balance";
-    const personalWeight = Math.round(clamp(18 + spread * 42, 0, 75));
-
-    return {
-      mode,
-      weight: personalWeight,
-      windowSize: windowInfo.size,
-      windowValue: windowInfo.value,
-      windowLabel: windowInfo.label,
-      frontierLimit: clamp(
-        Number(practicalRecommendation?.frontierLimit) || AUTO_FRONTIER_NUMBER_COUNT,
-        22,
-        ACTIVE_FRONTIER_LIMIT_MAX,
-      ),
-      fast: true,
-    };
-  }
-
-  function applyAutoSajuSettings() {
-    if (!selectedBirthDateParts() || !computeBirthCorrection().validClock) return null;
-    const setting = buildFastAutoSajuSetting();
-    if (!setting) {
-      if (autoSajuStatus) {
-        autoSajuStatus.textContent = "자동 세팅을 계산할 회차 데이터가 아직 부족합니다.";
-      }
-      return null;
-    }
-
-    if ([...interpretationMode.options].some((option) => option.value === setting.mode)) {
-      interpretationMode.value = setting.mode;
-    }
-
-    syncSajuWeight(0, false);
-
-    if (autoSajuStatus) {
-      autoSajuStatus.textContent =
-        "사주는 자동 구매 날짜와 시간에만 적용되며, 수동 번호 순위에는 반영되지 않습니다.";
-    }
-
-    return setting;
-  }
-
-  function syncSajuWeight(value, shouldRefresh = true) {
-    const next = Math.round(clamp(Number(value) || 0, 0, 100));
-    sajuWeight.value = String(next);
-    sajuWeightNumber.value = String(next);
-    sajuWeightOut.textContent = `${next}%`;
-    if (shouldRefresh) scheduleRefresh();
-  }
-
-  function scheduleRefresh(options = {}, delay = 180) {
+  function scheduleRefresh(delay = 180) {
     window.clearTimeout(lottoState.refreshTimer);
     lottoState.refreshTimer = window.setTimeout(() => {
       lottoState.refreshTimer = null;
-      const refreshOptions = { skipPortfolio: true, ...options };
-      refresh(refreshOptions);
-      if (refreshOptions.skipPortfolio) scheduleDeferredPersonalReplay();
+      refresh();
     }, delay);
-  }
-
-  function scheduleDeferredPersonalReplay(delay = 720) {
-    window.clearTimeout(lottoState.deferredPortfolioTimer);
-    const generation = lottoState.generation;
-    lottoState.deferredPortfolioTimer = window.setTimeout(() => {
-      lottoState.deferredPortfolioTimer = null;
-      runWhenIdle(() => {
-        if (generation !== lottoState.generation) return;
-        renderCandidateAuditSummary(null, null);
-      }, 1800);
-    }, delay);
-  }
-
-  function afterNextPaint(callback) {
-    const run = () => window.setTimeout(callback, 0);
-    if (typeof window.requestAnimationFrame === "function") {
-      window.requestAnimationFrame(run);
-      return;
-    }
-    run();
   }
 
   function runWhenIdle(callback, timeout = 1400) {
@@ -8402,34 +8177,6 @@
       return;
     }
     window.setTimeout(callback, 0);
-  }
-
-  function scheduleInitialLottoRefresh(delay = 520) {
-    window.clearTimeout(lottoState.startupAutoTimer);
-    lottoState.startupAutoTimer = window.setTimeout(() => {
-      lottoState.startupAutoTimer = null;
-      const setting = applyAutoSajuSettings();
-      if (setting) saveProfile();
-      runWhenIdle(() => {
-        refresh({ skipPortfolio: true });
-        scheduleDeferredPersonalReplay(1800);
-      }, 1800);
-    }, delay);
-  }
-
-  function scheduleStartupAutoSettings(delay = 1100) {
-    window.clearTimeout(lottoState.startupAutoTimer);
-    lottoState.startupAutoTimer = window.setTimeout(() => {
-      lottoState.startupAutoTimer = null;
-      const setting = applyAutoSajuSettings();
-      if (setting) {
-        saveProfile();
-        refresh({ forceNew: true, skipPortfolio: true });
-        scheduleDeferredPersonalReplay(900);
-      } else {
-        scheduleDeferredPersonalReplay(120);
-      }
-    }, delay);
   }
 
   function switchGame(game) {
@@ -8476,11 +8223,13 @@
     restoreProfile();
     restorePensionProfile();
     syncBirthTimeControls();
-    renderStaticSummary();
-    renderFirstPaintPanels();
+    if (latest) renderStaticSummary();
+    refresh();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && latest &&
+          nextLottoTarget(latest).date !== lottoState.lastResult?.target.date) refresh();
+    });
     drawSelect?.addEventListener("change", () => renderDrawResult());
-    renderRecommendationWarmup();
-    scheduleInitialLottoRefresh(180);
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -8489,9 +8238,8 @@
         birthDate.reportValidity();
         return;
       }
-      applyAutoSajuSettings();
       saveProfile();
-      refresh({ forceNew: true });
+      refresh();
     });
 
     gameTabs.forEach((button) => {
@@ -8581,7 +8329,7 @@
       syncBirthTimeControls();
       if (validateBirthInput()) {
         saveProfile();
-        scheduleRefresh({}, 120);
+        scheduleRefresh(120);
       }
     }
     for (const input of [birthDate, birthCalendar, birthTime, unknownTime]) {
@@ -8589,27 +8337,12 @@
       input.addEventListener("change", updateBirthControls);
     }
 
-    sajuWeight.addEventListener("input", () => syncSajuWeight(sajuWeight.value));
-    sajuWeightNumber.addEventListener("input", () => syncSajuWeight(sajuWeightNumber.value));
-
-    const adjustSajuWeight = (delta) => {
-      syncSajuWeight(Number(sajuWeight.value) + delta);
-    };
-
-    sajuMinus.addEventListener("click", () => adjustSajuWeight(-1));
-    sajuPlus.addEventListener("click", () => adjustSajuWeight(1));
-
     fortuneTabs.forEach((button) => {
       button.addEventListener("click", () => {
         activeFortunePeriod = button.dataset.period || "today";
         fortuneTabs.forEach((tab) => tab.classList.toggle("is-active", tab === button));
-        scheduleRefresh({}, 60);
+        scheduleRefresh(60);
       });
-    });
-
-    shuffleCandidates?.addEventListener("click", () => {
-      if (!lottoState.lastResult?.pool?.length) return;
-      renderRecommendations(lottoState.lastResult, { randomize: true });
     });
 
     useLocation.addEventListener("click", () => {

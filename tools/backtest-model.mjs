@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const lunarDataSource = readFileSync(new URL("../data/korean-lunar-years.js", import.meta.url), "utf8");
+const topTwoSource = readFileSync(new URL("../data/top-two.js", import.meta.url), "utf8");
 
 function parseArgs(argv) {
   return Object.fromEntries(
@@ -110,6 +111,8 @@ export function exposeAppEngine(appSource) {
     selectRecommendationPortfolio,
     buildCoverageWheelRecommendations,
     generateRecommendations,
+    buildTopTwoRecommendation,
+    nextLottoTarget,
     generatePensionRecommendations,
     replaceSoldPensionRecommendation,
     portfolioQualityScore,
@@ -168,6 +171,7 @@ export function runAppEngine(appSource, dataset, config, recallProfile = null, r
 
   vm.createContext(context);
   vm.runInContext(lunarDataSource, context);
+  vm.runInContext(topTwoSource, context, { filename: "data/top-two.js" });
   vm.runInContext(exposeAppEngine(appSource), context, { filename: "app.js" });
   return context.window.__APP__;
 }

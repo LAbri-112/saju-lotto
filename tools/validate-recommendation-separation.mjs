@@ -10,20 +10,97 @@ async function readJson(path) {
   return JSON.parse(await readFile(resolve(root, path), "utf8"));
 }
 
-function recommendationSignature(api, recentWindow = 50) {
-  const stats = api.buildStats(recentWindow);
-  const baseSaju = api.buildSajuProfile();
-  const statisticalContext = api.buildStatisticalScoringContext(baseSaju);
-  const scores = api.buildNumberScores(stats, statisticalContext, 0);
-  const learningProfile = api.buildObjectiveLearningProfile();
-  const result = api.generateRecommendations(
-    stats,
-    scores,
-    statisticalContext,
-    learningProfile,
-  );
+function ticketsFrom(result) {
+  return Array.from(result.items, (item) => Array.from(item.numbers));
+}
 
-  return Array.from(result.items, (item) => Array.from(item.numbers).join("-"));
+function topTwoPrize(ticket, main, bonus) {
+  const matches = ticket.filter((number) => main.includes(number)).length;
+  if (matches === 6) return 1;
+  if (matches === 5 && ticket.includes(bonus)) return 2;
+  return null;
+}
+
+function sevenBallSets(ticket) {
+  const sets = new Set();
+  for (let outside = 1; outside <= 45; outside += 1) {
+    if (ticket.includes(outside)) continue;
+    sets.add([...ticket, outside].sort((a, b) => a - b).join("-"));
+  }
+  return sets;
+}
+
+function assertCoverage(result, count) {
+  const tickets = ticketsFrom(result);
+  const covered = new Set();
+  let maxOverlap = 0;
+  assert.equal(tickets.length, count);
+  for (const [index, ticket] of tickets.entries()) {
+    assert.equal(ticket.length, 6);
+    assert.equal(new Set(ticket).size, 6);
+    assert.ok(ticket.every((number) => Number.isInteger(number) && number >= 1 && number <= 45));
+    for (const other of tickets.slice(0, index)) {
+      const overlap = ticket.filter((number) => other.includes(number)).length;
+      maxOverlap = Math.max(maxOverlap, overlap);
+    }
+    for (const outcome of sevenBallSets(ticket)) covered.add(outcome);
+  }
+  assert.ok(maxOverlap <= 4);
+  assert.equal(maxOverlap, result.maxOverlap);
+  assert.equal(covered.size, count * 39);
+  assert.equal(result.coveredDrawSets, covered.size);
+  assert.equal(result.totalDrawSets, 45_379_620);
+}
+
+function assertOfficialPrizeRule(ticket) {
+  const covered = sevenBallSets(ticket);
+  const outsiders = Array.from({ length: 45 }, (_, i) => i + 1).filter((number) => !ticket.includes(number));
+  function check(main, bonus, expectedPrize) {
+    assert.equal(topTwoPrize(ticket, main, bonus), expectedPrize);
+    assert.equal(covered.has([...main, bonus].sort((a, b) => a - b).join("-")), expectedPrize !== null);
+  }
+  check(ticket, outsiders[0], 1);
+  for (let bonusIndex = 0; bonusIndex < 6; bonusIndex += 1) {
+    const five = ticket.filter((_, index) => index !== bonusIndex);
+    const main = [...five, outsiders[0]];
+    check(main, ticket[bonusIndex], 2);
+    check(main, outsiders[1], null);
+    check([...five.slice(0, 4), outsiders[0], outsiders[1]], ticket[bonusIndex], null);
+  }
+}
+
+function runWalkForward(appSource, draws, referenceData) {
+  const profile = {
+    birthDate: "1973-12-05", birthTime: "13:00", birthCalendar: "solar",
+    birthGender: "female", birthPlace: "busan", timeCorrection: true, mode: "balance",
+  };
+  const windowSize = 50;
+  const gamesPerDraw = 5;
+  assert.ok(draws.length > windowSize, "과거 50회와 평가할 회차가 필요합니다.");
+  // Draw history is supplied to the generator separately for each target.
+  const api = runAppEngine(appSource, { draws: [] }, profile, null, referenceData);
+  const chart = api.buildSajuProfile();
+  let firstPrizes = 0;
+  let secondPrizes = 0;
+  for (let index = windowSize; index < draws.length; index += 1) {
+    const target = draws[index];
+    const history = draws.slice(index - windowSize, index);
+    const result = api.buildTopTwoRecommendation(chart, history, windowSize, gamesPerDraw, target.date);
+    assert.equal(result.history.count, windowSize);
+    assert.equal(result.history.lastRound, target.draw - 1);
+    assert.equal(result.items.length, gamesPerDraw);
+    for (const { numbers } of result.items) {
+      const prize = topTwoPrize(numbers, target.numbers, target.bonus);
+      if (prize === 1) firstPrizes += 1;
+      if (prize === 2) secondPrizes += 1;
+    }
+  }
+  const testedDraws = draws.length - windowSize;
+  return {
+    profile, windowSize, gamesPerDraw, fromDraw: draws[windowSize].draw, toDraw: draws.at(-1).draw,
+    fromDate: draws[windowSize].date, toDate: draws.at(-1).date, testedDraws,
+    games: testedDraws * gamesPerDraw, firstPrizes, secondPrizes,
+  };
 }
 
 function pensionSignature(api) {
@@ -38,16 +115,20 @@ function pensionSignature(api) {
 }
 
 async function main() {
-  const [appSource, dataset, recallProfile, pensionResults] = await Promise.all([
+  const [appSource, dataset, recallProfile, pensionResults, solarTerms, classicalSources, expertRules] = await Promise.all([
     readFile(resolve(root, "app.js"), "utf8"),
     readJson("data/lotto-results.json"),
     readJson("data/lotto-recall-profile.json"),
     readJson("data/pension-results.json"),
+    readJson("data/solar-terms.json"),
+    readJson("data/saju-classical-sources.json"),
+    readJson("data/saju-expert-rules.json"),
   ]);
+  const referenceData = { pensionResults, solarTerms, classicalSources, expertRules };
 
   const common = {
     birthTime: "13:00",
-    birthBranch: "horse",
+    birthBranch: "7",
     unknownTime: false,
     recentWindow: 50,
     setCount: 5,
@@ -66,7 +147,7 @@ async function main() {
     sajuWeight: 0,
     mode: "balance",
     modeLabel: "중화 보완형",
-  }, recallProfile, { pensionResults });
+  }, recallProfile, referenceData);
   const second = runAppEngine(appSource, dataset, {
     ...common,
     birthDate: "1973-12-05",
@@ -75,19 +156,56 @@ async function main() {
     sajuWeight: 100,
     mode: "wealth",
     modeLabel: "재성 강화형",
-  }, recallProfile, { pensionResults });
+  }, recallProfile, referenceData);
 
-  const firstSignature = recommendationSignature(first, common.recentWindow);
-  const secondSignature = recommendationSignature(second, common.recentWindow);
+  const knownDraw = { draw: 1253, date: "2026-12-05" };
+  for (const [at, round, date] of [
+    ["2026-12-12T19:59:59+09:00", 1254, "2026-12-12"],
+    ["2026-12-12T20:00:00+09:00", 1255, "2026-12-19"],
+    ["2027-01-01T12:00:00+09:00", 1257, "2027-01-02"],
+  ]) {
+    const target = first.nextLottoTarget(knownDraw, new Date(at));
+    assert.equal(target.round, round);
+    assert.equal(target.date, date);
+  }
+  const drawDate = "2024-02-10";
+  const history = dataset.draws.filter((draw) => draw.date < drawDate).slice(-100);
+  assert.equal(history.length, 100);
+  const firstChart = first.buildSajuProfile("balance");
+  const secondChart = second.buildSajuProfile("balance");
+  const recommend = (chart, source, count) => first.buildTopTwoRecommendation(chart, source, 20, count, drawDate);
+  for (let count = 1; count <= 10; count += 1) assertCoverage(recommend(firstChart, history, count), count);
+  const firstResult = recommend(firstChart, history, 5);
+  const firstTickets = ticketsFrom(firstResult);
+  assertOfficialPrizeRule(firstTickets[0]);
+  assert.equal(firstResult.target.day.name, "갑진", "2024-02-10 추첨일 일진");
+  const nextWeek = first.buildTopTwoRecommendation(firstChart, history, 20, 5, "2024-02-17");
+  assert.equal(nextWeek.target.day.name, "신해");
+  assert.notDeepEqual(
+    Array.from(nextWeek.scores.slice(1), (item) => item.sajuScore),
+    Array.from(firstResult.scores.slice(1), (item) => item.sajuScore),
+    "같은 출생 명식에서도 추첨일의 기운이 달라져야 합니다.",
+  );
+  const expectedHits = Array(46).fill(0);
+  for (const draw of history.slice(-20)) {
+    for (const number of [...draw.numbers, draw.bonus]) expectedHits[number] += 1;
+  }
+  assert.deepEqual(Array.from(firstResult.scores.slice(1), (item) => item.hits), expectedHits.slice(1),
+    "역대 1·2등 번호 흐름은 본번호와 보너스를 모두 집계해야 합니다.");
+  const onOrAfterDraw = dataset.draws.filter((draw) => draw.date >= drawDate).slice(0, 30);
+  assert.equal(onOrAfterDraw[0].date, drawDate);
+  assert.deepEqual(
+    ticketsFrom(recommend(firstChart, [...history, ...onOrAfterDraw], 5)), firstTickets,
+    "목표 회차와 이후의 당첨번호가 추천에 반영되면 안 됩니다.",
+  );
+  assert.deepEqual(ticketsFrom(recommend(firstChart, history, 5)), firstTickets, "동일 입력의 추천 재현성");
+  assert.notDeepEqual(ticketsFrom(recommend(secondChart, history, 5)), firstTickets, "사주 기운이 동률 후보 선택에 반영되어야 합니다.");
+  const differentTrend = history.map((draw, index) => index < history.length - 20
+    ? draw
+    : { ...draw, numbers: [31, 32, 33, 34, 35, 36], bonus: 37 });
+  assert.notDeepEqual(ticketsFrom(recommend(firstChart, differentTrend, 5)), firstTickets, "최근 회차 흐름이 동률 후보 선택에 반영되어야 합니다.");
   const firstPension = pensionSignature(first);
   const secondPension = pensionSignature(second);
-
-  assert.equal(firstSignature.length, 5, "첫 번째 프로필에서 수동 5게임이 생성되어야 합니다.");
-  assert.deepEqual(
-    secondSignature,
-    firstSignature,
-    `출생정보와 사주 설정이 달라도 통계 기반 수동 5게임은 같아야 합니다.\nfirst=${JSON.stringify(firstSignature)}\nsecond=${JSON.stringify(secondSignature)}`,
-  );
   assert.deepEqual(
     secondPension.signature,
     firstPension.signature,
@@ -114,9 +232,11 @@ async function main() {
   process.stdout.write(
     `${JSON.stringify({
       ok: true,
-      lottoRecommendations: firstSignature,
+      topTwoCountsVerified: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      fiveGamesCoveredDrawSets: 195,
       pensionRecommendations: beforeReroll,
       pensionAfterSoldReroll: afterReroll,
+      walkForward: process.argv.includes("--walk-forward") ? runWalkForward(appSource, dataset.draws, referenceData) : undefined,
     }, null, 2)}\n`,
   );
 }

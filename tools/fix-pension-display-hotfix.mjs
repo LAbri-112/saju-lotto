@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { installedUiRelease } from "./ui-release.mjs";
 
 const CACHE_VERSION = "v94";
 const FEEDBACK_VERSION = `feedback-${CACHE_VERSION}`;
@@ -222,7 +223,7 @@ async function patchPensionData() {
 
 async function main() {
   const changed = [];
-  const textFiles = [
+  const textFiles = installedUiRelease() >= 94 ? [] : [
     ["styles.css", patchStyles],
     ["index.html", bumpCacheVersion],
     ["service-worker.js", bumpCacheVersion],
