@@ -51,6 +51,29 @@ async function main() {
     fail("Strict historical coverage must include every evaluated draw.");
   }
 
+  const reference = profile.referencePattern;
+  if (!reference || reference.profiles !== 1440 || reference.poolSize !== 25 ||
+      reference.windowSize !== 50 || reference.rounds !== dataset.draws.length ||
+      reference.lastRound !== dataset.latestDraw || reference.lastDate !== dataset.latestDate) {
+    fail("Missing or out-of-date reference birth chart audit.");
+  }
+  const { hits, hitRounds, firstMiss } = reference.best;
+  const matching = new Set(hitRounds);
+  const firstMissing = dataset.draws.find((draw) => !matching.has(draw.draw))?.draw ?? null;
+  if (matching.size !== hits || hitRounds.length !== hits || firstMissing !== firstMiss ||
+      hitRounds.some((n) => !Number.isInteger(n) || n < 1 || n > reference.lastRound) ||
+      (reference.perfect > 0) !== (hits === reference.rounds)) {
+    fail("Reference birth chart inclusion counts are inconsistent.");
+  }
+
+  const witnessed = reference.impossibleRounds;
+  if (!Array.isArray(witnessed) || (witnessed.length && reference.perfect) ||
+      witnessed.some(({ round, date, minimumOutsiders }) =>
+        dataset.draws[round - 1]?.date !== date || minimumOutsiders + 6 <= reference.poolSize ||
+        matching.has(round))) {
+    fail("Universal counterexamples must rule out full main-number inclusion.");
+  }
+
   const coverage = policy.practicalCoverage ?? [];
   for (let index = 1; index < coverage.length; index += 1) {
     if (coverage[index].frontierLimit <= coverage[index - 1].frontierLimit) {

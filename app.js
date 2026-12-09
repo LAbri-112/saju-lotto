@@ -684,6 +684,8 @@
   const midnightRule = document.querySelector("#midnightRule");
   const timeCorrectionStatus = document.querySelector("#timeCorrectionStatus");
   const unknownTime = document.querySelector("#unknownTime");
+  const ignoreSaju = document.querySelector("#ignoreSaju");
+  const useClosestReference = document.querySelector("#useClosestReference");
   const recentWindow = document.querySelector("#recentWindow");
   const candidatePoolSize = document.querySelector("#candidatePoolSize");
   const sajuWeight = document.querySelector("#sajuWeight");
@@ -1131,8 +1133,7 @@
 
   function saveProfile() {
     if (typeof localStorage === "undefined") return;
-    if (!selectedBirthDateParts()) return;
-
+    const validBirth = selectedBirthDateParts();
     const profile = {
       birthCalendar: birthCalendar?.value ?? "solar",
       birthGender: birthGender?.value ?? "unknown",
@@ -1152,7 +1153,10 @@
     };
 
     try {
-      localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+      const saved = validBirth ? profile : { ...readSavedProfile(), setCount: setCount.value };
+      saved.ignoreSaju = ignoreSaju.checked;
+      saved.useClosestReference = useClosestReference.checked;
+      localStorage.setItem(profileStorageKey, JSON.stringify(saved));
     } catch {
       // Profile memory is optional; the app still works without browser storage.
     }
@@ -1162,6 +1166,8 @@
     const profile = readSavedProfile();
     if (!profile) return false;
 
+    ignoreSaju.checked = profile.ignoreSaju === true;
+    useClosestReference.checked = ignoreSaju.checked && profile.useClosestReference === true;
     selectValueIfAvailable(birthCalendar, profile.birthCalendar);
     selectValueIfAvailable(birthGender, profile.birthGender);
     if (typeof profile.birthDate === "string") birthDate.value = profile.birthDate;
@@ -2360,7 +2366,7 @@
   }
 
   function buildMajorLuckProfile(birth, monthStem, monthBranch, yearStem) {
-    const gender = birthGender?.value ?? "unknown";
+    const gender = birth.gender ?? birthGender?.value ?? "unknown";
     const direction = luckDirectionFor(gender, yearStem);
     const birthTs = birth.correction?.termTs ?? localTimestamp(birth.year, birth.month, birth.day, birth.hour, birth.minute);
     const boundaries = solarTermBoundariesAround(birth.year);
@@ -4685,32 +4691,27 @@
     return { round: latest.draw + weeks, date: new Date(day).toISOString().slice(0, 10) };
   }
 
-  function buildTopTwoRecommendation(baseSaju, sourceDraws, windowSize, count, drawDate) {
-    const parts = { ...parseIsoDateParts(drawDate), hour: 20, minute: 35 };
-    const age = ageFromBirth(baseSaju.birth, new Date(drawDate + "T20:35:00+09:00"));
-    const luck = baseSaju.majorLuck;
-    const cycle = luck.provisional
-      ? null
-      : luck.cycles.find((item) => item.startAge <= age && age < item.endAge) ?? null;
-    const target = {
-      date: drawDate,
-      year: pillarForDateParts("year", parts),
-      month: pillarForDateParts("month", parts),
-      day: pillarForDateParts("day", parts),
-      cycle,
-    };
-    const flow = Object.fromEntries(elementKeys.map((key) => [key, 0]));
-    for (const pillar of [target.year, target.month, target.day, cycle?.pillar]) {
-      flowBoost(flow, pillar, 1);
-    }
-    const elements = Array.from({ length: 46 }, (_, n) => n ? numberElementBlend(n) : null);
-    function elementFit(weights) {
-      return normalizeMap(elements.map((blend) => blend &&
-        elementKeys.reduce((sum, key) => sum + blend[key] * weights[key], 0)));
-    }
-    const natalFit = elementFit(baseSaju.usefulScores);
-    const drawFit = elementFit(flow);
+  const numberBlends = Array.from({ length: 46 }, (_, n) => n ? numberElementBlend(n) : null);
+  const natalFits = new WeakMap();
 
+  function elementFit(weights) {
+    return normalizeMap(numberBlends.map((blend) => blend &&
+      elementKeys.reduce((sum, key) => sum + blend[key] * weights[key], 0)));
+  }
+
+  function buildReferenceChart({ date, hour, gender }) {
+    // Reference births in 1962–1981 use the Korean civil clock without solar correction.
+    const birth = { ...parseIsoDateParts(date), hour, minute: 0, gender, unknownHour: false,
+      selectedBranch: branchForClock(hour, 0), correction: { exact: true } };
+    return buildSajuProfile("balance", birth);
+  }
+
+  function topTwoDrawContext(sourceDraws, windowSize, drawDate) {
+    const parts = { ...parseIsoDateParts(drawDate), hour: 20, minute: 35 };
+    const target = { date: drawDate, year: pillarForDateParts("year", parts),
+      month: pillarForDateParts("month", parts), day: pillarForDateParts("day", parts) };
+    const flow = Object.fromEntries(elementKeys.map((key) => [key, 0]));
+    for (const pillar of [target.year, target.month, target.day]) flowBoost(flow, pillar, 1);
     // A top-two ticket is a subset of the six main balls plus the bonus.
     // Count all seven alike, and never use the target result in its own selection.
     const prior = sourceDraws.filter((draw) => draw.date < drawDate);
@@ -4730,23 +4731,40 @@
       : 0);
     const frequencyFit = normalizeMap(hits);
     const trendFit = normalizeMap(trend);
-    const scores = elements.map((_, n) => {
-      if (!n) return null;
-      const sajuScore = (natalFit[n] + drawFit[n]) / 2;
-      const statScore = (frequencyFit[n] + trendFit[n]) / 2;
-      return {
-        number: n, hits: hits[n], trend: trend[n],
-        sajuScore, statScore, score: (sajuScore + statScore) / 2,
-      };
-    });
+    return { target, at: new Date(drawDate + "T20:35:00+09:00"), flow, flowFits: new Map(),
+      windowSize, hits, trend, stat: frequencyFit.map((fit, n) => (fit + trendFit[n]) / 2),
+      history: { count: history.length, firstRound: history[0]?.draw, lastRound: history.at(-1)?.draw } };
+  }
 
-    return {
-      ...window.LOTTO_TOP_TWO.select(scores, count),
-      scores,
-      target,
-      windowSize,
-      history: { count: history.length, firstRound: history[0]?.draw, lastRound: history.at(-1)?.draw },
-    };
+  function drawFlowFit(context, pillar) {
+    const key = pillar ? pillar.stemElement + "/" + pillar.branchElement : "";
+    if (!context.flowFits.has(key)) {
+      const flow = { ...context.flow };
+      flowBoost(flow, pillar, 1);
+      context.flowFits.set(key, elementFit(flow));
+    }
+    return context.flowFits.get(key);
+  }
+
+  function chartNumberScores(chart, context) {
+    if (!natalFits.has(chart)) natalFits.set(chart, elementFit(chart.usefulScores));
+    const natal = natalFits.get(chart);
+    const age = ageFromBirth(chart.birth, context.at);
+    const luck = chart.majorLuck;
+    const cycle = luck.provisional ? null : luck.cycles.find((item) => item.startAge <= age && age < item.endAge) ?? null;
+    const draw = drawFlowFit(context, cycle?.pillar);
+    const values = natal.map((value, n) => ((value + draw[n]) / 2 + context.stat[n]) / 2);
+    return { values, natal, draw, cycle };
+  }
+
+  function buildTopTwoRecommendation(chart, sourceDraws, windowSize, count, drawDate) {
+    const context = topTwoDrawContext(sourceDraws, windowSize, drawDate);
+    const { values, natal, draw, cycle } = chartNumberScores(chart, context);
+    const pool = window.LOTTO_TOP_TWO.candidatePool(values);
+    const scores = values.map((score, n) => n ? { number: n, hits: context.hits[n], trend: context.trend[n],
+      sajuScore: (natal[n] + draw[n]) / 2, statScore: context.stat[n], score } : null);
+    return { ...window.LOTTO_TOP_TWO.select(scores, count, pool), scores, pool,
+      target: { ...context.target, cycle }, windowSize, history: context.history };
   }
 
   function generateRecommendations(stats, scores, saju, learningProfile = null) {
@@ -5913,6 +5931,7 @@
         <em>${items.length > 1 ? "4개 이하면 1·2등 당첨 경우가 겹치지 않습니다." : "한 게임을 선택했습니다."}</em>
       </div>`;
 
+    document.querySelector("#numberPool").innerHTML = renderMiniBalls([...result.pool].sort((a, b) => a - b));
     document.querySelector("#recommendations").innerHTML = items.map((item, index) => `
       <article class="recommendation-card">
         <div class="card-head"><strong>${index + 1}번 게임</strong></div>
@@ -7299,7 +7318,7 @@
     const favored = saju.favored.map(elementLabel).join("·");
     document.querySelector("#mappingReading").innerHTML = `
       <div class="reading-row">
-        <span>내 사주</span>
+        <span>${ignoreSaju.checked ? "참고 명식" : "내 사주"}</span>
         <p>일간 ${saju.dayMaster.stem}(${elementLabel(saju.dayMaster.element)}) · 보완 오행 ${favored}</p>
       </div>
       <div class="reading-row">
@@ -7307,7 +7326,7 @@
         <p>연 ${target.year.name} · 월 ${target.month.name} · 일 ${target.day.name}${cycle}</p>
       </div>
       <div class="reading-row">
-        <span>내 사주와 어울리는 번호</span>
+        <span>이 명식과 어울리는 번호</span>
         <p>원국의 오행과 추첨일 기운을 함께 반영한 사주 점수 상위 6개입니다.</p>
         ${renderMiniBalls(ranked)}
       </div>
@@ -8049,21 +8068,88 @@
     renderLuckyKit(saju);
   }
 
+  function currentReferenceReport() {
+    const report = recallProfile?.referencePattern;
+    return report && report.lastRound === latest?.draw && report.lastDate === latest?.date &&
+      report.rounds === draws.length && report.poolSize === window.LOTTO_TOP_TWO.poolSize ? report : null;
+  }
+
+  function renderReferenceReplay(draw = selectedDrawForResult()) {
+    const report = ignoreSaju.checked && currentReferenceReport();
+    document.querySelector("#referenceReplay").hidden = !report;
+    if (!report || !draw) return;
+    const chart = buildReferenceChart(report.best.birth);
+    const context = topTwoDrawContext(draws, report.windowSize, draw.date);
+    const pool = window.LOTTO_TOP_TWO.candidatePool(chartNumberScores(chart, context).values);
+    const missing = draw.numbers.filter((n) => !pool.includes(n));
+    document.querySelector("#replayNumbers").innerHTML =
+      `<p>제${draw.draw}회 · 본번호 6개 중 ${6 - missing.length}개 포함${missing.length ? " · 빠진 번호 " + missing.join(", ") : ""}</p>
+       ${renderMiniBalls(pool.sort((a, b) => a - b))}
+       <p>전체 기록으로 고른 명식을 이 회차에 다시 적용했습니다. 번호 계산에는 해당 회차 이전 결과만 썼습니다.</p>`;
+    document.querySelector("#showHitRound").hidden = !report.best.hits;
+    document.querySelector("#showMissRound").hidden = !report.best.firstMiss;
+  }
+
+  function referenceModeStatus() {
+    const enabled = ignoreSaju.checked;
+    const fields = document.querySelector("#personalBirthFields");
+    fields.disabled = enabled;
+    fields.hidden = enabled;
+    lottoWorkspace.classList.toggle("reference-mode", enabled);
+    document.querySelector("#referencePanel").hidden = !enabled;
+    lottoWorkspace.classList.remove("reference-pending");
+    renderReferenceReplay();
+    if (!enabled) return null;
+
+    document.querySelector("#lottoWorkspace .main-panel").hidden = false;
+    const report = currentReferenceReport();
+    const evidence = document.querySelector("#referenceEvidence");
+    document.querySelector("#closestReferenceChoice").hidden = !report || report.perfect > 0;
+    if (!report) {
+      evidence.textContent = "최신 회차와 일치하는 명식 검증 자료를 기다리는 중입니다.";
+    } else {
+      const birth = report.best.birth;
+      const label = birth.date + " " + String(birth.hour).padStart(2, "0") + ":00 · " +
+        (birth.gender === "male" ? "남성" : "여성") + " · 양력·한국 표준시";
+      const outcome = report.perfect ? "전 회차 포함 명식 " + report.perfect + "개" : "전 회차 포함 명식 없음";
+      evidence.innerHTML = `
+        <strong>${outcome}</strong>
+        <p>제${report.firstRound}~${formatNumber(report.lastRound)}회 · 가상 명식 ${formatNumber(report.profiles)}개 · 직전 최대 ${report.windowSize}회로 후보 25개 계산</p>
+        ${report.impossibleRounds.length ? `<details>
+          <summary>어떤 명식도 전 회차를 충족할 수 없는 이유</summary>
+          <p>제${report.impossibleRounds.map((row) => row.round).join("·")}회가 반례입니다. 대운이 없는 경우와 천간·지지 오행 25쌍을 각각 계산해도, 본번호 중 가장 낮은 점수보다 높은 다른 번호가 최소 20개입니다. 본번호 6개까지 담으려면 후보 자리가 적어도 26개 필요합니다.</p>
+        </details>` : ""}
+        <p>전체 기록에서 최다 포함 명식은 ${label}입니다. ${formatNumber(report.rounds)}회 중 ${report.best.hits}회에 본번호 6개를 모두 포함했습니다.</p>
+        <details><summary>추첨 전 기준으로 검증한 기록</summary>
+          <p>각 회차 직전까지의 1위 명식만 따르면 후보군에 본번호 6개가 모두 들어간 회차는 ${report.prospective.hits}회입니다. 이 방식으로 회차당 5게임을 골랐을 때 1등 ${report.prospective.first}건, 2등 ${report.prospective.second}건이었습니다.</p>
+        </details>`;
+      if (report.perfect || useClosestReference.checked) return report;
+    }
+    lottoWorkspace.classList.add("reference-pending");
+    lottoState.lastResult = null;
+    return null;
+  }
+
   function refresh() {
     if (!draws.length) {
       document.querySelector("#scoreSummary").textContent = "당첨 번호 데이터를 찾지 못했습니다.";
       return;
     }
-    if (!validateBirthInput()) return;
-    updateTimeCorrectionPreview();
-    const saju = buildSajuProfile();
-    const target = nextLottoTarget(draws.at(-1));
+    const reference = referenceModeStatus();
+    if (ignoreSaju.checked && !reference) return;
+    if (!reference && !validateBirthInput()) return;
+    const saju = reference ? buildReferenceChart(reference.best.birth) : buildSajuProfile();
+    if (!reference) {
+      updateTimeCorrectionPreview();
+      renderFastPersonalPanels(saju);
+      renderElementBars(saju);
+    }
+    const target = nextLottoTarget(latest);
     const count = clamp(Math.trunc(Number(setCount.value)) || 5, 1, 10);
-    const result = buildTopTwoRecommendation(saju, draws, currentWindowInfo().size, count, target.date);
+    const windowSize = reference ? reference.windowSize : currentWindowInfo().size;
+    const result = buildTopTwoRecommendation(saju, draws, windowSize, count, target.date);
     result.target.round = target.round;
     lottoState.lastResult = result;
-    renderFastPersonalPanels(saju);
-    renderElementBars(saju);
     renderMappingReading(saju, result);
     renderHotCold(result);
     renderRecommendations(result);
@@ -8229,12 +8315,33 @@
       if (document.visibilityState === "visible" && latest &&
           nextLottoTarget(latest).date !== lottoState.lastResult?.target.date) refresh();
     });
-    drawSelect?.addEventListener("change", () => renderDrawResult());
+    drawSelect?.addEventListener("change", () => {
+      renderDrawResult();
+      renderReferenceReplay();
+    });
+    for (const id of ["showHitRound", "showMissRound"]) {
+      document.getElementById(id).addEventListener("click", () => {
+        const best = currentReferenceReport()?.best;
+        const round = id === "showHitRound" ? best?.hitRounds.at(-1) : best?.firstMiss;
+        if (!round) return;
+        drawSelect.value = String(round);
+        renderDrawResult();
+        renderReferenceReplay();
+      });
+    }
+
+    for (const control of [ignoreSaju, useClosestReference]) {
+      control.addEventListener("change", () => {
+        if (!ignoreSaju.checked) useClosestReference.checked = false;
+        saveProfile();
+        refresh();
+      });
+    }
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       window.clearTimeout(lottoState.refreshTimer);
-      if (!validateBirthInput()) {
+      if (!ignoreSaju.checked && !validateBirthInput()) {
         birthDate.reportValidity();
         return;
       }

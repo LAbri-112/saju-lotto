@@ -7,7 +7,7 @@
     <title>사주 로또 추천기</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=feedback-v95" />
+    <link rel="stylesheet" href="styles.css?v=feedback-v96" />
   </head>
   <body>
     <main class="app-shell">
@@ -57,6 +57,19 @@
               <p>사주를 계산할 출생정보를 입력하세요. 출생시각을 모르면 아래에서 ‘시각 모름’을 선택하세요.</p>
             </div>
 
+            <label class="check-row reference-switch">
+              <input id="ignoreSaju" type="checkbox" aria-controls="referencePanel personalBirthFields" />
+              <strong>사주 무시 패턴</strong>
+            </label>
+            <p class="helper-text">내 출생정보 대신, 매회 뽑은 후보 25개에 당첨 본번호 6개를 항상 담은 가상 명식이 있는지 확인합니다.</p>
+            <div id="referencePanel" class="reference-panel" hidden>
+              <div id="referenceEvidence" role="status"></div>
+              <label id="closestReferenceChoice" class="check-row" hidden>
+                <input id="useClosestReference" type="checkbox" />
+                <span>대신 최다 포함 명식으로 추천받기</span>
+              </label>
+            </div>
+            <fieldset id="personalBirthFields" aria-label="내 출생정보">
             <div class="field-row birth-date-row">
               <div class="field-group">
                 <div class="label-row">
@@ -162,6 +175,8 @@
             </div>
             <p id="timeCorrectionStatus" class="time-correction-note helper-text">출생지역과 자시 기준을 선택하면 보정 시간이 표시됩니다.</p>
 
+            </fieldset>
+
               <div class="field-group">
                 <div class="label-row">
                   <label for="setCount">추천 게임 수</label>
@@ -175,7 +190,7 @@
               추천 생성
             </button>
 
-            <details class="setting-details">
+            <details class="setting-details personal-only">
               <summary>
                 <span>추천 기준 조정</span>
                 <small>번호 흐름을 살펴볼 회차 범위</small>
@@ -241,7 +256,7 @@
               <p id="autoSajuStatus">동일한 당첨 기회를 가진 번호를 사주와 회차 흐름으로 고릅니다.</p>
             </div>
 
-            <details class="setting-details">
+            <details class="setting-details personal-only">
               <summary>
                 <span>지역 명당</span>
                 <small>내 위치 기준 1등 배출 판매점</small>
@@ -268,7 +283,7 @@
               </div>
             </details>
 
-            <details class="setting-details compact-details">
+            <details class="setting-details compact-details personal-only">
               <summary>
                 <span>내 사주 명식·오행 보기</span>
                 <small>연·월·일·시주와 오행 분포</small>
@@ -297,7 +312,7 @@
             </div>
           </div>
 
-          <section class="recommendation-area" aria-labelledby="recommend-title">
+          <section class="recommendation-area reference-results" aria-labelledby="recommend-title">
             <div class="section-heading">
               <div class="heading-with-help">
                 <h2 id="recommend-title">1·2등 목표 추천 조합</h2>
@@ -309,6 +324,11 @@
             <div class="candidate-toolbar">
               <div id="candidateStats" class="candidate-stats"></div>
               <button id="shuffleCandidates" class="shuffle-action is-hidden" type="button" hidden>후보 랜덤 배치</button>
+            </div>
+            <div class="number-pool">
+              <h3>이번 회차 후보군 · 25개 번호</h3>
+              <div id="numberPool"></div>
+              <p class="helper-text">아래 각 게임은 이 후보군에서 6개씩 고릅니다.</p>
             </div>
             <div id="recommendations" class="recommendations" aria-live="polite"></div>
           </section>
@@ -339,9 +359,15 @@
                 </div>
               </div>
             </div>
+            <div id="referenceReplay" class="reference-panel" hidden>
+              <h3>최다 포함 명식의 회차별 후보군</h3>
+              <div id="replayNumbers"></div>
+              <button type="button" id="showHitRound" class="ghost-action">최근 전부 포함한 회차</button>
+              <button type="button" id="showMissRound" class="ghost-action">처음 놓친 회차</button>
+            </div>
           </section>
 
-          <section class="fortune-panel analysis-panel" aria-labelledby="fortune-title">
+          <section class="fortune-panel analysis-panel personal-only" aria-labelledby="fortune-title">
             <div class="section-heading compact">
               <div>
                 <p class="eyebrow">Daily Fortune</p>
@@ -358,21 +384,21 @@
             <div id="dailyFortune" class="daily-fortune"></div>
           </section>
 
-          <section class="analysis-grid" aria-label="번호 연결">
+          <section class="analysis-grid reference-results" aria-label="번호 연결">
             <div class="analysis-panel">
               <div class="section-heading compact">
                 <div class="heading-with-help">
                   <h2>사주와 번호 연결</h2>
                   <button class="help-button" type="button" data-help="이 앱은 번호대(50%), 끝자리(32%), 5로 나눈 나머지(18%)를 각각 오행에 대응시켜 번호를 고릅니다. 이 비율은 앱의 개인화 기준입니다.">?</button>
                 </div>
-                <p>내 원국과 목표 추첨일의 오행</p>
+                <p>선택한 명식과 목표 추첨일의 오행</p>
               </div>
               <div id="mappingReading" class="mapping-reading"></div>
               <div id="previousDrawAudit" class="previous-draw-audit is-hidden" hidden></div>
             </div>
           </section>
 
-          <section class="ritual-grid" aria-label="지역 명당과 행운 키트">
+          <section class="ritual-grid personal-only" aria-label="지역 명당과 행운 키트">
             <div class="analysis-panel ritual-panel">
               <div class="section-heading compact">
                 <h2>지역 로또 명당</h2>
@@ -404,7 +430,7 @@
             </div>
           </section>
 
-          <section aria-label="통계 분석">
+          <section class="reference-results" aria-label="통계 분석">
             <div class="analysis-panel is-hidden" hidden>
               <div class="section-heading compact">
                 <div class="heading-with-help">
@@ -542,17 +568,17 @@
 
     <div id="helpPopover" class="help-popover" hidden></div>
 
-    <script defer src="data/lotto-results.js?v=feedback-v95"></script>
-    <script defer src="data/pension-results.js?v=feedback-v95"></script>
-    <script defer src="data/lotto-recall-profile.js?v=feedback-v95"></script>
-    <script defer src="data/korean-lunar-years.js?v=feedback-v95"></script>
-    <script defer src="data/solar-terms.js?v=feedback-v95"></script>
-    <script defer src="data/saju-classical-sources.js?v=feedback-v95"></script>
-    <script defer src="data/saju-expert-rules.js?v=feedback-v95"></script>
-    <script defer src="data/saju-expert-cases.js?v=feedback-v95"></script>
-    <script defer src="data/saju-eval-cases.js?v=feedback-v95"></script>
-    <script defer src="data/saju-lotto-bridge-rules.js?v=feedback-v95"></script>
-    <script defer src="data/top-two.js?v=feedback-v95"></script>
-    <script defer src="app.js?v=feedback-v95"></script>
+    <script defer src="data/lotto-results.js?v=feedback-v96"></script>
+    <script defer src="data/pension-results.js?v=feedback-v96"></script>
+    <script defer src="data/lotto-recall-profile.js?v=feedback-v96"></script>
+    <script defer src="data/korean-lunar-years.js?v=feedback-v96"></script>
+    <script defer src="data/solar-terms.js?v=feedback-v96"></script>
+    <script defer src="data/saju-classical-sources.js?v=feedback-v96"></script>
+    <script defer src="data/saju-expert-rules.js?v=feedback-v96"></script>
+    <script defer src="data/saju-expert-cases.js?v=feedback-v96"></script>
+    <script defer src="data/saju-eval-cases.js?v=feedback-v96"></script>
+    <script defer src="data/saju-lotto-bridge-rules.js?v=feedback-v96"></script>
+    <script defer src="data/top-two.js?v=feedback-v96"></script>
+    <script defer src="app.js?v=feedback-v96"></script>
   </body>
 </html>

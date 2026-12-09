@@ -1,6 +1,90 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T07:55:44.854Z",
+  "referencePattern": {
+    "profiles": 1440,
+    "windowSize": 50,
+    "poolSize": 25,
+    "rounds": 1253,
+    "firstRound": 1,
+    "lastRound": 1253,
+    "lastDate": "2026-12-05",
+    "perfect": 0,
+    "tiedBest": 1,
+    "best": {
+      "birth": {
+        "date": "1968-03-05",
+        "hour": 2,
+        "gender": "male"
+      },
+      "hits": 45,
+      "hitRounds": [
+        6,
+        26,
+        42,
+        136,
+        140,
+        165,
+        206,
+        223,
+        241,
+        291,
+        320,
+        356,
+        365,
+        372,
+        385,
+        415,
+        427,
+        449,
+        487,
+        489,
+        514,
+        519,
+        548,
+        563,
+        566,
+        602,
+        615,
+        628,
+        685,
+        687,
+        717,
+        786,
+        794,
+        815,
+        839,
+        841,
+        847,
+        867,
+        1021,
+        1027,
+        1096,
+        1102,
+        1185,
+        1193,
+        1211
+      ],
+      "firstMiss": 1
+    },
+    "impossibleRounds": [
+      {
+        "round": 853,
+        "date": "2019-04-06",
+        "minimumOutsiders": 20
+      },
+      {
+        "round": 926,
+        "date": "2020-08-29",
+        "minimumOutsiders": 20
+      }
+    ],
+    "prospective": {
+      "hits": 27,
+      "first": 0,
+      "second": 0
+    }
+  },
+  "generatedAt": "2026-12-09T15:22:48.782Z",
   "basisLatestDraw": 1253,
   "basisLatestDate": "2026-12-05",
   "sourceDrawCount": 1253,

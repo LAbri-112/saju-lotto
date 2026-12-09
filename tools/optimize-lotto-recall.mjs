@@ -2,6 +2,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { auditReferencePatterns } from "./reference-pattern.mjs";
+
 const rootDir = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const LOTTO_UNIVERSE_SIZE = 8145060;
 const PRACTICAL_LIMITS = Array.from({ length: 8 }, (_, index) => index + 18);
@@ -448,6 +450,7 @@ async function main() {
 
   const profile = {
     schemaVersion: 2,
+    referencePattern: await auditReferencePatterns(draws),
     generatedAt: new Date().toISOString(),
     basisLatestDraw: dataset.latestDraw,
     basisLatestDate: dataset.latestDate,

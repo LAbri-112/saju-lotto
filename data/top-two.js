@@ -4,12 +4,18 @@
   // All unordered sets of six main numbers and one bonus number: C(45, 7).
   const DRAW_SET_COUNT = 45_379_620;
 
-  function select(scores, count) {
+  const numbers = Array.from({ length: NUMBER_COUNT }, (_, i) => i + 1);
+  const poolSize = 25;
+
+  function candidatePool(values) {
+    return numbers.slice().sort((a, b) => values[b] - values[a] || a - b).slice(0, poolSize);
+  }
+
+  function select(scores, count, pool = numbers) {
     if (!Number.isInteger(count) || count < 1 || count > 10) {
       throw new RangeError("Select between 1 and 10 Lotto 6/45 games.");
     }
-    const candidates = Array.from({ length: NUMBER_COUNT }, (_, index) => {
-      const number = index + 1;
+    const candidates = pool.map((number) => {
       const score = scores[number]?.score;
       if (!Number.isFinite(score) || score < 0 || score > 1) {
         throw new RangeError(`Invalid preference score for number ${number}.`);
@@ -17,6 +23,9 @@
       return { number, score, uses: 0 };
     });
 
+    if (candidates.length < poolSize || new Set(pool).size !== pool.length) {
+      throw new RangeError("Expected at least 25 distinct candidates.");
+    }
     const tickets = [];
     let maxOverlap = 0;
     while (tickets.length < count) {
@@ -53,5 +62,5 @@
     };
   }
 
-  window.LOTTO_TOP_TWO = { select };
+  window.LOTTO_TOP_TWO = { select, candidatePool, poolSize };
 })();
