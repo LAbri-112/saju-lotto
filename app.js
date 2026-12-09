@@ -684,6 +684,7 @@
   const midnightRule = document.querySelector("#midnightRule");
   const timeCorrectionStatus = document.querySelector("#timeCorrectionStatus");
   const unknownTime = document.querySelector("#unknownTime");
+  const aiFirstMode = document.querySelector("#aiFirstMode");
   const ignoreSaju = document.querySelector("#ignoreSaju");
   const useClosestReference = document.querySelector("#useClosestReference");
   const recentWindow = document.querySelector("#recentWindow");
@@ -735,6 +736,7 @@
     refreshTimer: null,
     cache: new Map(),
   };
+  const aiFirstState = { report: recallProfile?.aiFirst, timer: null, fetching: false, retryAfter: 0 };
   const profileStorageKey = "saju-lotto-profile-v1";
   const pensionProfileStorageKey = "saju-lotto-pension-profile-v2";
   // Lunar 1899-01-01 corresponds to Gregorian 1899-02-10. Index months once.
@@ -1154,6 +1156,7 @@
 
     try {
       const saved = validBirth ? profile : { ...readSavedProfile(), setCount: setCount.value };
+      saved.aiFirstMode = aiFirstMode.checked;
       saved.ignoreSaju = ignoreSaju.checked;
       saved.useClosestReference = useClosestReference.checked;
       localStorage.setItem(profileStorageKey, JSON.stringify(saved));
@@ -1166,7 +1169,8 @@
     const profile = readSavedProfile();
     if (!profile) return false;
 
-    ignoreSaju.checked = profile.ignoreSaju === true;
+    aiFirstMode.checked = profile.aiFirstMode === true;
+    ignoreSaju.checked = !aiFirstMode.checked && profile.ignoreSaju === true;
     useClosestReference.checked = ignoreSaju.checked && profile.useClosestReference === true;
     selectValueIfAvailable(birthCalendar, profile.birthCalendar);
     selectValueIfAvailable(birthGender, profile.birthGender);
@@ -5932,10 +5936,14 @@
       </div>`;
 
     document.querySelector("#numberPool").innerHTML = renderMiniBalls([...result.pool].sort((a, b) => a - b));
-    document.querySelector("#recommendations").innerHTML = items.map((item, index) => `
+    document.querySelector("#recommendations").innerHTML = ticketCards(items.map(item => item.numbers));
+  }
+
+  function ticketCards(tickets) {
+    return tickets.map((numbers, index) => `
       <article class="recommendation-card">
         <div class="card-head"><strong>${index + 1}번 게임</strong></div>
-        <div class="ball-line">${item.numbers.map(renderBall).join("")}</div>
+        <div class="ball-line">${numbers.map(renderBall).join("")}</div>
       </article>`).join("");
   }
 
@@ -8093,15 +8101,18 @@
   function referenceModeStatus() {
     const enabled = ignoreSaju.checked;
     const fields = document.querySelector("#personalBirthFields");
-    fields.disabled = enabled;
-    fields.hidden = enabled;
-    lottoWorkspace.classList.toggle("reference-mode", enabled);
+    const skipPersonal = enabled || aiFirstMode.checked;
+    fields.disabled = skipPersonal;
+    fields.hidden = skipPersonal;
+    lottoWorkspace.classList.toggle("reference-mode", skipPersonal);
+    lottoWorkspace.classList.toggle("ai-first-mode", aiFirstMode.checked);
+    document.querySelector("#aiFirstPanel").hidden = !aiFirstMode.checked;
+    if (skipPersonal) document.querySelector("#lottoWorkspace .main-panel").hidden = false;
     document.querySelector("#referencePanel").hidden = !enabled;
     lottoWorkspace.classList.remove("reference-pending");
     renderReferenceReplay();
     if (!enabled) return null;
 
-    document.querySelector("#lottoWorkspace .main-panel").hidden = false;
     const report = currentReferenceReport();
     const evidence = document.querySelector("#referenceEvidence");
     document.querySelector("#closestReferenceChoice").hidden = !report || report.perfect > 0;
@@ -8130,12 +8141,87 @@
     return null;
   }
 
+  function aiReportMatches(report, target) {
+    return report?.version === 1 && report.targetDate === target.date &&
+      report.targetRound === target.round && report.basisRound === target.round - 1;
+  }
+
+  async function checkAiUpdate(target) {
+    if (aiFirstState.fetching || Date.now() < aiFirstState.retryAfter ||
+        !["https:", "http:"].includes(window.location.protocol)) return;
+    aiFirstState.fetching = true;
+    aiFirstState.retryAfter = Date.now() + 300000;
+    try {
+      const response = await fetch("./data/lotto-recall-profile.json", { cache: "no-store" });
+      if (!response.ok) return;
+      const report = (await response.json()).aiFirst;
+      if (aiReportMatches(report, target)) {
+        aiFirstState.report = report;
+        if (aiFirstMode.checked && activeGame === "lotto") renderAiFirst();
+      }
+    } catch {
+      // The next check retries when the published snapshot becomes available.
+    } finally {
+      aiFirstState.fetching = false;
+    }
+  }
+
+  function renderAiFirst(now = new Date()) {
+    const target = nextLottoTarget(latest, now);
+    const koreaDate = new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
+    const report = aiFirstState.report;
+    const current = aiReportMatches(report, target);
+    const dayIndex = current ? report.days.findIndex(day => day.date === koreaDate) : -1;
+    const status = document.querySelector("#aiFirstStatus");
+    const results = document.querySelector("#aiFirstResults");
+    results.hidden = dayIndex < 0;
+    if (dayIndex >= 0) {
+      const count = clamp(Math.trunc(Number(setCount.value)) || 5, 1, 10);
+      const weekday = "일월화수목금토"[dayIndex];
+      const test = report.test;
+      const hits = test.wins[dayIndex].slice(0, count).reduce((a, b) => a + b, 0);
+      status.textContent = `${koreaDate} (${weekday}) 추천 · 제${formatNumber(target.round)}회 ${target.date} 추첨 · 제${formatNumber(report.basisRound)}회까지 학습`;
+      document.querySelector("#aiFirstStats").innerHTML = `
+        <div class="candidate-hero-stat"><span>오늘 ${count}게임 중 1등이 나올 확률</span>
+          <strong>${count} / 8,145,060</strong><em>공정한 한 회차에서 서로 다른 ${count}게임 기준</em></div>
+        <div class="candidate-stat-card"><span>과거 1등 적중</span><strong>${formatNumber(hits)}건</strong>
+          <em>매회 ${weekday}요일 추천 ${count}게임</em></div>
+        <div class="candidate-stat-card"><span>검증 구간</span><strong>${formatNumber(test.rounds)}회</strong>
+          <em>${test.rounds ? `제${test.fromRound}~${formatNumber(test.throughRound)}회 · 총 ${formatNumber(test.rounds * count)}게임` : "초기 학습 중"}</em></div>`;
+      document.querySelector("#aiFirstPool").innerHTML = renderMiniBalls([...report.pool].sort((a, b) => a - b));
+      document.querySelector("#aiFirstGames").innerHTML = ticketCards(report.days[dayIndex].tickets.slice(0, count));
+    } else if (current) {
+      status.textContent = `이번 주 판매가 마감됐습니다. 제${formatNumber(target.round)}회 추천은 ${report.days[0].date} 한국시간 0시에 시작합니다.`;
+    } else {
+      status.textContent = `제${formatNumber(target.round)}회 추천을 위해 직전 회차까지 반영한 학습 자료를 기다리고 있습니다.`;
+      checkAiUpdate(target);
+    }
+    // Advance open tabs at KST midnight and at the Saturday sales cutoff.
+    const midnight = Date.parse(koreaDate + "T00:00:00+09:00") + 86400000;
+    const cutoff = Date.parse(target.date + "T20:00:00+09:00");
+    const nextCheck = Math.min(midnight, cutoff, current ? Infinity : now.getTime() + 300000);
+    window.clearTimeout(aiFirstState.timer);
+    if (activeGame === "lotto") {
+      aiFirstState.timer = window.setTimeout(() => {
+        if (aiFirstMode.checked && activeGame === "lotto") renderAiFirst();
+      }, Math.max(100, nextCheck - now.getTime() + 50));
+    }
+  }
+
   function refresh() {
+    const reference = referenceModeStatus();
+    window.clearTimeout(aiFirstState.timer);
     if (!draws.length) {
-      document.querySelector("#scoreSummary").textContent = "당첨 번호 데이터를 찾지 못했습니다.";
+      const status = aiFirstMode.checked ? "#aiFirstStatus" : "#scoreSummary";
+      document.querySelector(status).textContent = "당첨 번호 데이터를 찾지 못했습니다.";
+      document.querySelector("#aiFirstResults").hidden = true;
       return;
     }
-    const reference = referenceModeStatus();
+    if (aiFirstMode.checked) {
+      lottoState.lastResult = null;
+      renderAiFirst();
+      return;
+    }
     if (ignoreSaju.checked && !reference) return;
     if (!reference && !validateBirthInput()) return;
     const saju = reference ? buildReferenceChart(reference.best.birth) : buildSajuProfile();
@@ -8280,6 +8366,9 @@
     if (pensionWorkspace) pensionWorkspace.hidden = !pensionActive;
     hideHelp();
 
+    if (pensionActive) window.clearTimeout(aiFirstState.timer);
+    else if (aiFirstMode.checked && latest) renderAiFirst();
+
     if (pensionActive && !pensionState.lastResult) {
       refreshPension();
     }
@@ -8312,8 +8401,9 @@
     if (latest) renderStaticSummary();
     refresh();
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && latest &&
-          nextLottoTarget(latest).date !== lottoState.lastResult?.target.date) refresh();
+      if (document.visibilityState !== "visible" || !latest || activeGame !== "lotto") return;
+      if (aiFirstMode.checked) renderAiFirst();
+      else if (nextLottoTarget(latest).date !== lottoState.lastResult?.target.date) refresh();
     });
     drawSelect?.addEventListener("change", () => {
       renderDrawResult();
@@ -8330,8 +8420,10 @@
       });
     }
 
-    for (const control of [ignoreSaju, useClosestReference]) {
+    for (const control of [aiFirstMode, ignoreSaju, useClosestReference]) {
       control.addEventListener("change", () => {
+        if (control === aiFirstMode && control.checked) ignoreSaju.checked = false;
+        if (control === ignoreSaju && control.checked) aiFirstMode.checked = false;
         if (!ignoreSaju.checked) useClosestReference.checked = false;
         saveProfile();
         refresh();
@@ -8341,7 +8433,7 @@
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       window.clearTimeout(lottoState.refreshTimer);
-      if (!ignoreSaju.checked && !validateBirthInput()) {
+      if (!ignoreSaju.checked && !aiFirstMode.checked && !validateBirthInput()) {
         birthDate.reportValidity();
         return;
       }

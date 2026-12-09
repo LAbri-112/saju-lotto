@@ -1327,7 +1327,11 @@ button:focus-visible {
 #personalBirthFields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .reference-mode .personal-only,
 .reference-pending .reference-results,
+.ai-first-mode .reference-results, .ai-first-mode .standard-lotto,
+#aiFirstPanel[hidden], #aiFirstResults[hidden],
 #personalBirthFields[hidden], #referencePanel[hidden], #referenceReplay[hidden], #referenceReplay button[hidden], #closestReferenceChoice[hidden] { display: none; }
+#aiFirstStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#aiFirstResults > h3 { margin: 8px 0; font-size: 1rem; }
 .reference-switch { margin-top: 12px; }
 .reference-panel { margin: 12px 0; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 .reference-panel p { margin: 6px 0; font-size: .86rem; line-height: 1.55; }
