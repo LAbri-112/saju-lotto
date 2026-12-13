@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T07:55:43.613Z",
+  "generatedAt": "2026-12-13T03:17:26.999Z",
   "source": "fullayer-public-list-incremental",
   "sourceUrl": "https://www.fullayer.com/lottowinnumber/fo/lottowinnumberlist3",
   "latestSourceUrl": null,
@@ -22,9 +22,9 @@
     "prizeRows": "gameResult.do?method=byWin",
     "firstPurchaseTypes": "gameResult.do?method=byWin rank 1 note"
   },
-  "latestDraw": 1253,
-  "latestDate": "2026-12-05",
-  "count": 1253,
+  "latestDraw": 1254,
+  "latestDate": "2026-12-12",
+  "count": 1254,
   "draws": [
     {
       "draw": 1,
@@ -103251,6 +103251,91 @@
       "fifthWinners": 2664568,
       "fifthPrize": 5000,
       "fifthTotalPrize": 13322840000
+    },
+    {
+      "draw": 1254,
+      "date": "2026-12-12",
+      "numbers": [
+        24,
+        33,
+        36,
+        39,
+        41,
+        43
+      ],
+      "bonus": 23,
+      "firstWinners": 20,
+      "firstPrize": 1465062394,
+      "secondWinners": 74,
+      "secondPrize": 65993802,
+      "totalSales": 59075292662,
+      "firstTotalPrize": 29301247880,
+      "prizeTiers": {
+        "1": {
+          "rank": 1,
+          "totalPrize": 29301247880,
+          "winners": 20,
+          "prize": 1465062394,
+          "criteria": "6개번호 일치",
+          "note": "",
+          "purchaseTypes": {
+            "auto": 13,
+            "manual": 6,
+            "semiAuto": 1
+          }
+        },
+        "2": {
+          "rank": 2,
+          "totalPrize": 4883541348,
+          "winners": 74,
+          "prize": 65993802,
+          "criteria": "5개번호 일치 + 보너스번호 일치",
+          "note": "",
+          "purchaseTypes": null
+        },
+        "3": {
+          "rank": 3,
+          "totalPrize": 4883543434,
+          "winners": 3058,
+          "prize": 1596973,
+          "criteria": "5개번호 일치",
+          "note": "",
+          "purchaseTypes": null
+        },
+        "4": {
+          "rank": 4,
+          "totalPrize": 7431650000,
+          "winners": 148633,
+          "prize": 50000,
+          "criteria": "4개번호 일치",
+          "note": "",
+          "purchaseTypes": null
+        },
+        "5": {
+          "rank": 5,
+          "totalPrize": 12575310000,
+          "winners": 2515062,
+          "prize": 5000,
+          "criteria": "3개번호 일치",
+          "note": "",
+          "purchaseTypes": null
+        }
+      },
+      "firstPurchaseTypes": {
+        "auto": 13,
+        "manual": 6,
+        "semiAuto": 1
+      },
+      "secondTotalPrize": 4883541348,
+      "thirdWinners": 3058,
+      "thirdPrize": 1596973,
+      "thirdTotalPrize": 4883543434,
+      "fourthWinners": 148633,
+      "fourthPrize": 50000,
+      "fourthTotalPrize": 7431650000,
+      "fifthWinners": 2515062,
+      "fifthPrize": 5000,
+      "fifthTotalPrize": 12575310000
     }
   ]
 }
