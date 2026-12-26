@@ -4,10 +4,10 @@
     "profiles": 1440,
     "windowSize": 50,
     "poolSize": 25,
-    "rounds": 1255,
+    "rounds": 1256,
     "firstRound": 1,
-    "lastRound": 1255,
-    "lastDate": "2026-12-19",
+    "lastRound": 1256,
+    "lastDate": "2026-12-26",
     "perfect": 0,
     "tiedBest": 1,
     "best": {
@@ -86,230 +86,416 @@
   },
   "aiFirst": {
     "version": 2,
-    "basisRound": 1255,
-    "basisDate": "2026-12-19",
-    "targetRound": 1256,
-    "targetDate": "2026-12-26",
-    "trainingDraws": 1255,
+    "basisRound": 1256,
+    "basisDate": "2026-12-26",
+    "targetRound": 1257,
+    "targetDate": "2027-01-02",
+    "trainingDraws": 1256,
     "pool": [
-      30,
       17,
+      30,
       3,
       37,
-      15,
       7,
       26,
-      21,
-      10,
       5,
-      40,
       35,
-      11,
       13,
+      11,
+      42,
       8,
-      22,
-      29,
       2,
       34,
-      42,
+      22,
+      29,
       12,
-      6,
-      33,
+      1,
       38,
-      19
+      6,
+      19,
+      33,
+      25,
+      44,
+      32
     ],
     "days": [
       {
-        "date": "2026-12-20",
+        "date": "2026-12-27",
         "tickets": [
           [
             3,
-            7,
-            10,
+            8,
             17,
-            21,
+            30,
+            37,
+            42
+          ],
+          [
+            3,
+            7,
+            8,
+            17,
+            30,
+            34
+          ],
+          [
+            1,
+            3,
+            7,
+            17,
+            29,
             30
           ],
           [
+            3,
             7,
-            15,
+            30,
+            35,
+            37,
+            42
+          ],
+          [
+            1,
+            3,
             17,
-            21,
+            22,
             26,
             30
           ],
           [
             3,
-            13,
-            15,
+            5,
+            26,
+            30,
+            37,
+            42
+          ],
+          [
+            2,
             17,
+            26,
+            30,
+            37,
+            42
+          ],
+          [
+            3,
+            5,
+            17,
+            22,
+            30,
+            42
+          ],
+          [
+            3,
+            6,
+            7,
+            17,
+            29,
+            37
+          ],
+          [
+            6,
+            7,
+            17,
+            19,
+            30,
+            37
+          ]
+        ]
+      },
+      {
+        "date": "2026-12-28",
+        "tickets": [
+          [
+            3,
+            5,
+            7,
+            13,
+            17,
+            30
+          ],
+          [
+            3,
+            5,
+            11,
+            17,
+            26,
+            30
+          ],
+          [
+            7,
+            13,
+            17,
+            30,
+            35,
+            37
+          ],
+          [
+            3,
+            7,
+            8,
+            17,
+            35,
+            37
+          ],
+          [
+            2,
+            3,
+            7,
+            13,
+            17,
+            37
+          ],
+          [
+            3,
+            5,
+            8,
+            17,
+            26,
+            37
+          ],
+          [
+            3,
+            17,
+            26,
+            30,
+            33,
+            38
+          ],
+          [
+            3,
+            5,
+            8,
+            17,
+            29,
+            30
+          ],
+          [
+            3,
+            17,
+            29,
+            30,
+            35,
+            42
+          ],
+          [
+            3,
+            7,
+            12,
+            17,
+            19,
+            37
+          ]
+        ]
+      },
+      {
+        "date": "2026-12-29",
+        "tickets": [
+          [
+            2,
+            3,
+            17,
+            30,
+            34,
+            37
+          ],
+          [
+            3,
+            13,
+            17,
+            26,
             30,
             35
           ],
           [
             3,
-            7,
+            17,
+            25,
+            30,
+            37,
+            44
+          ],
+          [
+            5,
+            13,
             17,
             26,
-            37,
-            40
+            30,
+            37
+          ],
+          [
+            3,
+            7,
+            13,
+            30,
+            34,
+            37
           ],
           [
             3,
             7,
             17,
-            21,
-            35,
-            37
+            25,
+            30,
+            32
           ],
           [
-            13,
-            15,
+            8,
             17,
+            26,
             30,
-            37,
-            40
-          ],
-          [
-            7,
-            13,
-            17,
-            30,
-            35,
+            34,
             37
           ],
           [
             3,
+            7,
             17,
             22,
-            26,
+            37,
+            38
+          ],
+          [
+            3,
+            8,
+            17,
+            22,
             30,
             35
           ],
           [
             2,
-            8,
-            15,
+            3,
+            5,
+            12,
             17,
-            30,
-            37
-          ],
+            30
+          ]
+        ]
+      },
+      {
+        "date": "2026-12-30",
+        "tickets": [
           [
-            15,
+            3,
             17,
             22,
             29,
             30,
             37
-          ]
-        ]
-      },
-      {
-        "date": "2026-12-21",
-        "tickets": [
+          ],
           [
             3,
-            5,
-            7,
+            6,
             17,
-            26,
-            30
-          ],
-          [
-            3,
-            11,
-            13,
-            17,
-            30,
-            37
-          ],
-          [
-            3,
-            7,
-            26,
-            30,
-            35,
-            37
-          ],
-          [
-            3,
-            7,
-            21,
             30,
             37,
-            40
+            38
+          ],
+          [
+            3,
+            17,
+            26,
+            30,
+            34,
+            42
           ],
           [
             3,
             7,
-            10,
-            13,
+            17,
+            19,
             30,
-            37
+            38
           ],
           [
-            11,
-            15,
+            3,
+            6,
+            7,
             17,
             30,
+            33
+          ],
+          [
+            3,
+            17,
+            26,
             35,
-            37
+            37,
+            42
           ],
           [
             3,
-            5,
-            13,
-            15,
-            30,
-            37
+            6,
+            17,
+            19,
+            26,
+            30
           ],
           [
             3,
             7,
-            13,
-            15,
-            17,
-            26
-          ],
-          [
-            3,
-            5,
-            7,
-            13,
-            17,
-            37
-          ],
-          [
-            7,
-            8,
-            17,
             29,
+            30,
+            37,
+            38
+          ],
+          [
+            3,
+            17,
+            26,
+            30,
+            32,
+            44
+          ],
+          [
+            1,
+            3,
+            7,
+            19,
             30,
             37
           ]
         ]
       },
       {
-        "date": "2026-12-22",
+        "date": "2026-12-31",
         "tickets": [
           [
             3,
-            5,
-            15,
-            17,
-            21,
-            30
-          ],
-          [
-            5,
             7,
             17,
-            21,
+            26,
             30,
             37
           ],
           [
             3,
+            7,
+            11,
+            17,
+            30,
+            35
+          ],
+          [
+            3,
+            17,
+            19,
+            30,
+            33,
+            37
+          ],
+          [
+            2,
+            3,
+            8,
+            17,
+            26,
+            30
+          ],
+          [
+            7,
             17,
             30,
             34,
@@ -317,187 +503,86 @@
             42
           ],
           [
-            5,
-            7,
-            10,
-            15,
-            17,
-            30
-          ],
-          [
-            3,
-            10,
-            13,
-            15,
-            17,
-            37
-          ],
-          [
-            3,
-            12,
-            15,
-            17,
-            30,
-            34
-          ],
-          [
-            3,
-            8,
-            17,
-            26,
-            30,
-            40
-          ],
-          [
-            3,
-            7,
-            10,
-            15,
-            17,
-            35
-          ],
-          [
-            3,
-            17,
-            21,
-            22,
-            30,
-            40
-          ],
-          [
             3,
             7,
             11,
-            15,
             17,
-            21
-          ]
-        ]
-      },
-      {
-        "date": "2026-12-23",
-        "tickets": [
-          [
-            3,
-            7,
-            15,
-            17,
-            30,
+            34,
             37
           ],
           [
             7,
-            10,
+            12,
+            17,
+            29,
+            30,
+            37
+          ],
+          [
+            5,
+            7,
             17,
             26,
             30,
-            37
-          ],
-          [
-            3,
-            8,
-            17,
-            22,
-            30,
-            37
-          ],
-          [
-            3,
-            7,
-            13,
-            17,
-            30,
-            40
-          ],
-          [
-            3,
-            15,
-            17,
-            21,
-            37,
-            40
+            35
           ],
           [
             2,
             3,
-            15,
+            11,
             17,
-            22,
-            30
+            26,
+            37
           ],
           [
-            3,
+            7,
             17,
             30,
             33,
             37,
             38
-          ],
-          [
-            3,
-            6,
-            15,
-            17,
-            30,
-            42
-          ],
-          [
-            3,
-            7,
-            13,
-            15,
-            21,
-            30
-          ],
-          [
-            7,
-            15,
-            17,
-            30,
-            35,
-            40
           ]
         ]
       },
       {
-        "date": "2026-12-24",
+        "date": "2027-01-01",
         "tickets": [
           [
             3,
+            5,
             17,
-            21,
-            26,
             30,
-            37
-          ],
-          [
-            10,
-            15,
-            17,
-            21,
-            30,
-            37
-          ],
-          [
-            3,
-            15,
-            26,
-            30,
-            37,
-            40
-          ],
-          [
-            3,
-            15,
-            17,
-            26,
             35,
             37
           ],
           [
+            1,
             3,
-            6,
             12,
+            17,
+            30,
+            37
+          ],
+          [
+            3,
+            7,
+            12,
+            17,
+            22,
+            30
+          ],
+          [
+            3,
+            5,
+            7,
+            17,
+            37,
+            42
+          ],
+          [
+            2,
+            7,
+            8,
             17,
             30,
             37
@@ -506,209 +591,124 @@
             2,
             3,
             7,
-            8,
-            17,
-            30
-          ],
-          [
-            7,
             11,
-            17,
-            30,
-            37,
-            40
-          ],
-          [
-            3,
-            6,
-            7,
-            17,
-            30,
-            34
-          ],
-          [
-            3,
-            5,
-            11,
-            15,
-            17,
-            37
-          ],
-          [
-            3,
-            10,
-            17,
-            29,
-            30,
-            40
-          ]
-        ]
-      },
-      {
-        "date": "2026-12-25",
-        "tickets": [
-          [
-            3,
-            10,
-            15,
-            17,
-            26,
-            30
-          ],
-          [
-            3,
-            17,
-            30,
-            35,
-            37,
-            40
-          ],
-          [
-            2,
-            3,
-            17,
-            29,
             30,
             37
           ],
           [
-            3,
-            7,
-            11,
-            17,
-            30,
-            35
-          ],
-          [
-            3,
-            10,
-            11,
-            15,
-            30,
-            37
-          ],
-          [
-            3,
-            7,
-            10,
-            11,
-            17,
-            37
-          ],
-          [
-            3,
-            7,
-            10,
-            15,
-            30,
-            40
-          ],
-          [
-            3,
-            7,
-            12,
-            17,
-            30,
-            42
-          ],
-          [
-            3,
-            8,
-            17,
-            21,
-            30,
-            35
-          ],
-          [
-            3,
-            11,
-            17,
-            26,
-            29,
-            30
-          ]
-        ]
-      },
-      {
-        "date": "2026-12-26",
-        "tickets": [
-          [
-            3,
-            5,
-            10,
-            17,
-            30,
-            37
-          ],
-          [
-            5,
-            15,
-            17,
-            26,
-            30,
-            37
-          ],
-          [
-            3,
-            11,
-            15,
-            17,
-            30,
-            40
-          ],
-          [
-            3,
-            15,
-            21,
-            30,
-            35,
-            37
-          ],
-          [
-            3,
-            8,
-            15,
-            17,
-            29,
-            30
-          ],
-          [
-            3,
+            1,
             7,
             17,
             22,
-            29,
-            30
-          ],
-          [
-            3,
-            7,
-            11,
-            15,
-            26,
-            30
-          ],
-          [
-            3,
-            5,
-            7,
-            11,
             30,
             37
           ],
           [
             3,
-            7,
-            15,
-            21,
+            13,
+            17,
             26,
+            34,
+            37
+          ],
+          [
+            3,
+            11,
+            26,
+            30,
+            34,
+            37
+          ],
+          [
+            12,
+            17,
+            22,
+            26,
+            30,
+            37
+          ]
+        ]
+      },
+      {
+        "date": "2027-01-02",
+        "tickets": [
+          [
+            3,
+            11,
+            13,
+            17,
+            30,
+            37
+          ],
+          [
+            2,
+            3,
+            7,
+            17,
+            30,
+            42
+          ],
+          [
+            5,
+            7,
+            11,
+            17,
+            30,
+            37
+          ],
+          [
+            3,
+            5,
+            7,
+            8,
+            30,
+            37
+          ],
+          [
+            3,
+            12,
+            17,
+            26,
+            29,
+            30
+          ],
+          [
+            11,
+            17,
+            26,
+            30,
+            35,
             37
           ],
           [
             3,
             8,
-            10,
             26,
+            30,
+            35,
+            37
+          ],
+          [
+            2,
+            3,
+            13,
+            26,
+            30,
+            37
+          ],
+          [
+            3,
+            6,
+            7,
+            22,
+            30,
+            37
+          ],
+          [
+            1,
+            17,
+            26,
+            29,
             30,
             37
           ]
@@ -717,8 +717,8 @@
     ],
     "test": {
       "fromRound": 51,
-      "throughRound": 1255,
-      "rounds": 1205,
+      "throughRound": 1256,
+      "rounds": 1206,
       "first": [
         [
           0,
@@ -891,15 +891,15 @@
           0
         ]
       ],
-      "modelLogLoss": 17.642936833603716,
+      "modelLogLoss": 17.642899467834173,
       "uniformLogLoss": 17.630573663547988
     }
   },
-  "generatedAt": "2026-12-20T05:27:00.532Z",
-  "basisLatestDraw": 1255,
-  "basisLatestDate": "2026-12-19",
-  "sourceDrawCount": 1255,
-  "evaluatedDraws": 1255,
+  "generatedAt": "2026-12-26T16:58:35.724Z",
+  "basisLatestDraw": 1256,
+  "basisLatestDate": "2026-12-26",
+  "sourceDrawCount": 1256,
+  "evaluatedDraws": 1256,
   "minPrior": 0,
   "goal": "Maximize walk-forward winning-combination recall first, then minimize the candidate count without using future draw data.",
   "coreCandidatePolicy": {
@@ -916,7 +916,7 @@
   "walkForwardPolicy": {
     "noFutureLeakage": true,
     "usedForRecommendations": true,
-    "evaluatedDraws": 1255,
+    "evaluatedDraws": 1256,
     "recommendedWindow": "50",
     "practicalRecommendation": {
       "frontierLimit": 25,
@@ -924,10 +924,10 @@
       "exactDraws": 28,
       "exactRate": 2.23,
       "randomExpectedRate": 2.174,
-      "lift": 1.026
+      "lift": 1.025
     },
     "holdoutValidation": {
-      "trainingDraws": 878,
+      "trainingDraws": 879,
       "validationDraws": 377,
       "frontierLimitChosenOnTrainingOnly": 25,
       "candidateCount": 177100,
@@ -939,7 +939,7 @@
     "strictHistoricalCoverage": {
       "frontierLimit": 45,
       "candidateCount": 8145060,
-      "exactDraws": 1255,
+      "exactDraws": 1256,
       "exactRate": 100,
       "randomExpectedRate": 100,
       "lift": 1,
@@ -951,16 +951,16 @@
         "frontierLimit": 41,
         "candidateCount": 4496388,
         "exactDraws": 720,
-        "exactRate": 57.37,
+        "exactRate": 57.32,
         "randomExpectedRate": 55.204,
-        "lift": 1.039
+        "lift": 1.038
       },
       {
         "targetRate": 70,
         "frontierLimit": 43,
         "candidateCount": 6096454,
-        "exactDraws": 947,
-        "exactRate": 75.46,
+        "exactDraws": 948,
+        "exactRate": 75.48,
         "randomExpectedRate": 74.848,
         "lift": 1.008
       },
@@ -968,8 +968,8 @@
         "targetRate": 80,
         "frontierLimit": 44,
         "candidateCount": 7059052,
-        "exactDraws": 1103,
-        "exactRate": 87.89,
+        "exactDraws": 1104,
+        "exactRate": 87.9,
         "randomExpectedRate": 86.667,
         "lift": 1.014
       },
@@ -977,7 +977,7 @@
         "targetRate": 90,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1255,
+        "exactDraws": 1256,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -986,7 +986,7 @@
         "targetRate": 95,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1255,
+        "exactDraws": 1256,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -995,7 +995,7 @@
         "targetRate": 99,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1255,
+        "exactDraws": 1256,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -1004,7 +1004,7 @@
         "targetRate": 100,
         "frontierLimit": 45,
         "candidateCount": 8145060,
-        "exactDraws": 1255,
+        "exactDraws": 1256,
         "exactRate": 100,
         "randomExpectedRate": 100,
         "lift": 1
@@ -1025,7 +1025,7 @@
         "exactDraws": 3,
         "exactRate": 0.24,
         "randomExpectedRate": 0.333,
-        "lift": 0.718
+        "lift": 0.717
       },
       {
         "frontierLimit": 20,
@@ -1041,7 +1041,7 @@
         "exactDraws": 10,
         "exactRate": 0.8,
         "randomExpectedRate": 0.666,
-        "lift": 1.196
+        "lift": 1.195
       },
       {
         "frontierLimit": 22,
@@ -1049,7 +1049,7 @@
         "exactDraws": 12,
         "exactRate": 0.96,
         "randomExpectedRate": 0.916,
-        "lift": 1.044
+        "lift": 1.043
       },
       {
         "frontierLimit": 23,
@@ -1057,7 +1057,7 @@
         "exactDraws": 18,
         "exactRate": 1.43,
         "randomExpectedRate": 1.239,
-        "lift": 1.157
+        "lift": 1.156
       },
       {
         "frontierLimit": 24,
@@ -1065,7 +1065,7 @@
         "exactDraws": 21,
         "exactRate": 1.67,
         "randomExpectedRate": 1.652,
-        "lift": 1.013
+        "lift": 1.012
       },
       {
         "frontierLimit": 25,
@@ -1073,61 +1073,61 @@
         "exactDraws": 28,
         "exactRate": 2.23,
         "randomExpectedRate": 2.174,
-        "lift": 1.026
+        "lift": 1.025
       }
     ],
     "expertPerformance": [
       {
         "expert": "transition",
-        "averageWinningRank": 23.099,
+        "averageWinningRank": 23.105,
         "exactAt29": 84,
         "exactAt29Rate": 6.69
       },
       {
         "expert": "overdue",
-        "averageWinningRank": 23.121,
+        "averageWinningRank": 23.118,
         "exactAt29": 77,
-        "exactAt29Rate": 6.14
+        "exactAt29Rate": 6.13
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 23.125,
+        "averageWinningRank": 23.13,
         "exactAt29": 77,
-        "exactAt29Rate": 6.14
+        "exactAt29Rate": 6.13
       },
       {
         "expert": "recent20",
-        "averageWinningRank": 22.961,
+        "averageWinningRank": 22.965,
         "exactAt29": 76,
-        "exactAt29Rate": 6.06
+        "exactAt29Rate": 6.05
       },
       {
         "expert": "recent200",
-        "averageWinningRank": 22.985,
+        "averageWinningRank": 22.986,
         "exactAt29": 74,
-        "exactAt29Rate": 5.9
+        "exactAt29Rate": 5.89
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.19,
+        "averageWinningRank": 23.194,
         "exactAt29": 72,
-        "exactAt29Rate": 5.74
+        "exactAt29Rate": 5.73
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 23.043,
+        "averageWinningRank": 23.047,
         "exactAt29": 69,
-        "exactAt29Rate": 5.5
+        "exactAt29Rate": 5.49
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 22.928,
+        "averageWinningRank": 22.932,
         "exactAt29": 66,
-        "exactAt29Rate": 5.26
+        "exactAt29Rate": 5.25
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 22.934,
+        "averageWinningRank": 22.937,
         "exactAt29": 55,
         "exactAt29Rate": 4.38
       }
@@ -1135,93 +1135,93 @@
     "trainingExpertPerformance": [
       {
         "expert": "transition",
-        "averageWinningRank": 22.987,
+        "averageWinningRank": 22.984,
         "exactAt29": 64,
-        "exactAt29Rate": 7.29
+        "exactAt29Rate": 7.28
       },
       {
         "expert": "recent20",
-        "averageWinningRank": 22.732,
+        "averageWinningRank": 22.738,
         "exactAt29": 59,
-        "exactAt29Rate": 6.72
+        "exactAt29Rate": 6.71
       },
       {
         "expert": "recent200",
-        "averageWinningRank": 22.871,
+        "averageWinningRank": 22.874,
         "exactAt29": 56,
-        "exactAt29Rate": 6.38
+        "exactAt29Rate": 6.37
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 22.829,
+        "averageWinningRank": 22.835,
         "exactAt29": 55,
         "exactAt29Rate": 6.26
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 22.654,
+        "averageWinningRank": 22.667,
         "exactAt29": 50,
         "exactAt29Rate": 5.69
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 23.228,
+        "averageWinningRank": 23.226,
+        "exactAt29": 50,
+        "exactAt29Rate": 5.69
+      },
+      {
+        "expert": "overdue",
+        "averageWinningRank": 23.311,
         "exactAt29": 50,
         "exactAt29Rate": 5.69
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.156,
+        "averageWinningRank": 23.152,
         "exactAt29": 49,
-        "exactAt29Rate": 5.58
-      },
-      {
-        "expert": "overdue",
-        "averageWinningRank": 23.322,
-        "exactAt29": 49,
-        "exactAt29Rate": 5.58
+        "exactAt29Rate": 5.57
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 22.684,
+        "averageWinningRank": 22.693,
         "exactAt29": 35,
-        "exactAt29Rate": 3.99
+        "exactAt29Rate": 3.98
       }
     ],
     "validationExpertPerformance": [
       {
         "expert": "overdue",
-        "averageWinningRank": 22.652,
-        "exactAt29": 28,
-        "exactAt29Rate": 7.43
+        "averageWinningRank": 22.667,
+        "exactAt29": 27,
+        "exactAt29Rate": 7.16
       },
       {
         "expert": "reentry",
-        "averageWinningRank": 22.886,
+        "averageWinningRank": 22.904,
         "exactAt29": 27,
         "exactAt29Rate": 7.16
       },
       {
         "expert": "longTerm",
-        "averageWinningRank": 23.267,
+        "averageWinningRank": 23.292,
         "exactAt29": 23,
         "exactAt29Rate": 6.1
       },
       {
         "expert": "transition",
-        "averageWinningRank": 23.362,
+        "averageWinningRank": 23.388,
         "exactAt29": 20,
         "exactAt29Rate": 5.31
       },
       {
         "expert": "recent50",
-        "averageWinningRank": 23.516,
+        "averageWinningRank": 23.504,
         "exactAt29": 20,
         "exactAt29Rate": 5.31
       },
       {
         "expert": "recent200",
-        "averageWinningRank": 23.252,
+        "averageWinningRank": 23.245,
         "exactAt29": 18,
         "exactAt29Rate": 4.77
       },
@@ -1233,77 +1233,91 @@
       },
       {
         "expert": "decayed",
-        "averageWinningRank": 23.566,
+        "averageWinningRank": 23.552,
         "exactAt29": 16,
         "exactAt29Rate": 4.24
       },
       {
         "expert": "balanced",
-        "averageWinningRank": 23.542,
+        "averageWinningRank": 23.543,
         "exactAt29": 14,
         "exactAt29Rate": 3.71
       }
     ],
     "selectedExpertForNextDraw": "reentry",
     "finalExpertWeights": {
-      "balanced": 0.73779,
-      "recent20": 1.56237,
-      "recent50": 1.99339,
-      "recent200": 1.25003,
-      "longTerm": 0.19354,
-      "decayed": 2.11281,
-      "reentry": 0.34714,
-      "transition": 0.44076,
-      "overdue": 0.36218
+      "balanced": 0.72901,
+      "recent20": 1.5513,
+      "recent50": 2.0034,
+      "recent200": 1.28247,
+      "longTerm": 0.19101,
+      "decayed": 2.08517,
+      "reentry": 0.34384,
+      "transition": 0.4308,
+      "overdue": 0.38301
     },
     "nextDrawNumberOrder": [
-      27,
-      1,
-      34,
-      5,
       18,
-      40,
-      11,
-      35,
-      2,
       29,
-      25,
-      38,
+      27,
       19,
+      1,
       44,
-      12,
+      34,
       28,
-      42,
+      12,
+      5,
       20,
-      21,
+      11,
       6,
+      35,
       33,
-      8,
+      38,
+      2,
+      25,
       24,
       39,
-      9,
       43,
-      45,
       36,
-      13,
+      32,
+      45,
       14,
       16,
+      42,
       31,
-      22,
-      32,
-      4,
       41,
-      26,
-      23,
-      7,
-      10,
-      37,
+      40,
+      4,
       15,
+      13,
+      8,
+      21,
+      10,
+      22,
+      23,
+      26,
+      7,
+      37,
+      9,
       3,
       17,
       30
     ],
     "recentRecords": [
+      {
+        "draw": 1256,
+        "date": "2026-12-26",
+        "selectedExpert": "reentry",
+        "requiredFrontierLimit": 42,
+        "winningRanks": [
+          6,
+          19,
+          25,
+          38,
+          40,
+          42
+        ]
+      },
       {
         "draw": 1255,
         "date": "2026-12-19",
@@ -1569,20 +1583,6 @@
           42,
           45
         ]
-      },
-      {
-        "draw": 1236,
-        "date": "2026-08-08",
-        "selectedExpert": "reentry",
-        "requiredFrontierLimit": 41,
-        "winningRanks": [
-          5,
-          7,
-          9,
-          12,
-          13,
-          41
-        ]
       }
     ]
   },
@@ -1602,7 +1602,7 @@
         "80": 35,
         "90": 66,
         "100": 81,
-        "110": 122,
+        "110": 123,
         "120": 145,
         "130": 171,
         "140": 150,
@@ -1616,7 +1616,7 @@
         "220": 3,
         "230": 1
       },
-      "total": 1255,
+      "total": 1256,
       "max": 171,
       "preferred": [
         {
@@ -1627,12 +1627,12 @@
         {
           "value": "140",
           "count": 150,
-          "rate": 12
+          "rate": 11.9
         },
         {
           "value": "120",
           "count": 145,
-          "rate": 11.6
+          "rate": 11.5
         },
         {
           "value": "160",
@@ -1641,8 +1641,8 @@
         },
         {
           "value": "110",
-          "count": 122,
-          "rate": 9.7
+          "count": 123,
+          "rate": 9.8
         },
         {
           "value": "150",
@@ -1657,11 +1657,11 @@
         "1": 85,
         "2": 285,
         "3": 417,
-        "4": 333,
+        "4": 334,
         "5": 99,
         "6": 19
       },
-      "total": 1255,
+      "total": 1256,
       "max": 417,
       "preferred": [
         {
@@ -1671,8 +1671,8 @@
         },
         {
           "value": "4",
-          "count": 333,
-          "rate": 26.5
+          "count": 334,
+          "rate": 26.6
         },
         {
           "value": "2",
@@ -1702,17 +1702,17 @@
         "1": 113,
         "2": 315,
         "3": 415,
-        "4": 284,
+        "4": 285,
         "5": 94,
         "6": 16
       },
-      "total": 1255,
+      "total": 1256,
       "max": 415,
       "preferred": [
         {
           "value": "3",
           "count": 415,
-          "rate": 33.1
+          "rate": 33
         },
         {
           "value": "2",
@@ -1721,8 +1721,8 @@
         },
         {
           "value": "4",
-          "count": 284,
-          "rate": 22.6
+          "count": 285,
+          "rate": 22.7
         },
         {
           "value": "1",
@@ -1745,15 +1745,15 @@
       "counts": {
         "2": 45,
         "3": 404,
-        "4": 661,
+        "4": 662,
         "5": 145
       },
-      "total": 1255,
-      "max": 661,
+      "total": 1256,
+      "max": 662,
       "preferred": [
         {
           "value": "4",
-          "count": 661,
+          "count": 662,
           "rate": 52.7
         },
         {
@@ -1764,7 +1764,7 @@
         {
           "value": "5",
           "count": 145,
-          "rate": 11.6
+          "rate": 11.5
         },
         {
           "value": "2",
@@ -1777,15 +1777,15 @@
       "counts": {
         "3": 49,
         "4": 331,
-        "5": 602,
+        "5": 603,
         "6": 273
       },
-      "total": 1255,
-      "max": 602,
+      "total": 1256,
+      "max": 603,
       "preferred": [
         {
           "value": "5",
-          "count": 602,
+          "count": 603,
           "rate": 48
         },
         {
@@ -1796,7 +1796,7 @@
         {
           "value": "6",
           "count": 273,
-          "rate": 21.8
+          "rate": 21.7
         },
         {
           "value": "3",
@@ -1812,11 +1812,11 @@
         "15": 46,
         "20": 102,
         "25": 217,
-        "30": 320,
+        "30": 321,
         "35": 333,
         "40": 224
       },
-      "total": 1255,
+      "total": 1256,
       "max": 333,
       "preferred": [
         {
@@ -1826,8 +1826,8 @@
         },
         {
           "value": "30",
-          "count": 320,
-          "rate": 25.5
+          "count": 321,
+          "rate": 25.6
         },
         {
           "value": "40",
@@ -1854,21 +1854,21 @@
     "consecutive": {
       "counts": {
         "0": 606,
-        "1": 493,
+        "1": 494,
         "2": 134,
         "3": 22
       },
-      "total": 1255,
+      "total": 1256,
       "max": 606,
       "preferred": [
         {
           "value": "0",
           "count": 606,
-          "rate": 48.3
+          "rate": 48.2
         },
         {
           "value": "1",
-          "count": 493,
+          "count": 494,
           "rate": 39.3
         },
         {
@@ -1886,17 +1886,17 @@
     "repeatPrevious": {
       "counts": {
         "0": 485,
-        "1": 533,
+        "1": 534,
         "2": 211,
         "3": 24,
         "4": 2
       },
-      "total": 1255,
-      "max": 533,
+      "total": 1256,
+      "max": 534,
       "preferred": [
         {
           "value": "1",
-          "count": 533,
+          "count": 534,
           "rate": 42.5
         },
         {
@@ -1931,31 +1931,67 @@
     {
       "window": "overdue",
       "count": 77,
-      "rate": 6.14
+      "rate": 6.13
     },
     {
       "window": "reentry",
       "count": 77,
-      "rate": 6.14
+      "rate": 6.13
     },
     {
       "window": "recent20",
       "count": 76,
-      "rate": 6.06
+      "rate": 6.05
     },
     {
       "window": "recent200",
       "count": 74,
-      "rate": 5.9
+      "rate": 5.89
     },
     {
       "window": "longTerm",
       "count": 72,
-      "rate": 5.74
+      "rate": 5.73
     }
   ],
   "frontierHitRate": 2.23,
   "recentRecords": [
+    {
+      "draw": 1256,
+      "date": "2026-12-26",
+      "selectedExpert": "reentry",
+      "requiredFrontierLimit": 42,
+      "winningRanks": [
+        6,
+        19,
+        25,
+        38,
+        40,
+        42
+      ],
+      "expertRequiredLimits": {
+        "balanced": 41,
+        "recent20": 43,
+        "recent50": 45,
+        "recent200": 34,
+        "longTerm": 45,
+        "decayed": 41,
+        "reentry": 42,
+        "transition": 45,
+        "overdue": 43
+      },
+      "expertAverageRanks": {
+        "balanced": 28.666666666666668,
+        "recent20": 28,
+        "recent50": 26.333333333333332,
+        "recent200": 23.5,
+        "longTerm": 28.833333333333332,
+        "decayed": 28.833333333333332,
+        "reentry": 28.333333333333332,
+        "transition": 30.166666666666668,
+        "overdue": 19.333333333333332
+      }
+    },
     {
       "draw": 1255,
       "date": "2026-12-19",
@@ -2350,42 +2386,6 @@
         "reentry": 26.166666666666668,
         "transition": 37.333333333333336,
         "overdue": 15.333333333333334
-      }
-    },
-    {
-      "draw": 1244,
-      "date": "2026-10-03",
-      "selectedExpert": "reentry",
-      "requiredFrontierLimit": 43,
-      "winningRanks": [
-        1,
-        14,
-        21,
-        23,
-        27,
-        43
-      ],
-      "expertRequiredLimits": {
-        "balanced": 40,
-        "recent20": 39,
-        "recent50": 41,
-        "recent200": 31,
-        "longTerm": 28,
-        "decayed": 43,
-        "reentry": 43,
-        "transition": 25,
-        "overdue": 43
-      },
-      "expertAverageRanks": {
-        "balanced": 13,
-        "recent20": 13.833333333333334,
-        "recent50": 15.833333333333334,
-        "recent200": 19,
-        "longTerm": 10.666666666666666,
-        "decayed": 17.166666666666668,
-        "reentry": 21.5,
-        "transition": 11.666666666666666,
-        "overdue": 25.5
       }
     }
   ]
